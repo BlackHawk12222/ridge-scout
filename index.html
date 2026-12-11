@@ -119,6 +119,35 @@
       .x-agent-block .x-notes li{white-space:normal;overflow-wrap:anywhere}
       #teamJump{width:100%;min-width:0}
       #sort button[hidden]{display:none}
+      #agentStatus:not([hidden]){margin:0 0 10px}
+      .x-card{scroll-margin-top:calc(var(--scout-sticky-height, 150px) + env(safe-area-inset-top, 0px) + 8px)}
+      .x-card__sum{grid-template-columns:minmax(0,1fr) auto}
+      .x-card__num,.x-card__meta{min-width:0;overflow-wrap:anywhere}
+      .x-agent-block .x-notes li{min-height:44px}
+      .x-agent-block .x-notes a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;padding-inline:4px;flex:none}
+      @media (max-width: 640px){
+        .page{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+        .x-top{align-items:flex-start;column-gap:12px}
+        .x-top>div:first-child{min-width:0;overflow-wrap:anywhere}
+        .x-top__side{flex-direction:column-reverse;align-items:flex-end;gap:3px;max-width:40%}
+        .x-save{white-space:normal;text-align:right}
+        .x-finders{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px}
+        .x-finders .x-input{min-height:44px;padding-inline:9px;font-size:16px}
+        .x-sortrow{gap:4px;min-width:0}
+        .x-sortrow .x-seg{min-width:0}
+        .x-sortrow .x-seg button{min-width:0;min-height:44px;padding-inline:4px;line-height:1.1;font-size:.78rem}
+        .x-count{font-size:.69rem}
+        .x-card__num{display:block;font-size:clamp(1rem,4.6vw,1.25rem)}
+        .x-card__stars{font-size:14px;letter-spacing:.02em}
+        .x-card__body{gap:12px}
+        .x-row .x-btn,.x-bar .x-btn,.x-evrow button,.x-top__side button{min-height:44px}
+        .x-bar{position:static;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+        .x-sheet--sm{max-height:92dvh}
+      }
+      @media (max-width: 355px){
+        .x-sortrow{display:grid;gap:2px}
+        .x-count{text-align:right}
+      }
     </style>
   </head>
   <body>
@@ -149,9 +178,10 @@
         <section aria-labelledby="t-h">
           <div class="x-tools">
             <p class="x-label" id="t-h" style="margin:0">Teams</p>
-            <input class="x-input" id="search" type="search" placeholder="Find team number, name, or tag" autocomplete="off" aria-label="Find team number, name, or tag" />
-            <select class="x-input" id="teamJump" aria-label="Jump to team"><option value="">Jump to team…</option></select>
-            <p class="x-agent-meta" id="agentStatus" hidden></p>
+            <div class="x-finders">
+              <input class="x-input" id="search" type="search" placeholder="Find team or tag" autocomplete="off" aria-label="Find team number, name, or tag" />
+              <select class="x-input" id="teamJump" aria-label="Jump to team"><option value="">Jump to team…</option></select>
+            </div>
             <div class="x-sortrow">
               <div class="x-seg" role="group" aria-label="Sort teams" id="sort">
                 <button type="button" data-sort="next" aria-pressed="true">Next match</button>
@@ -162,6 +192,7 @@
               <span class="x-count" id="count"></span>
             </div>
           </div>
+          <p class="x-agent-meta" id="agentStatus" hidden></p>
           <div class="x-teams" id="teams"></div>
           <p class="x-empty" id="empty" hidden>No teams match that filter.</p>
           <form class="x-row" id="addForm" style="margin-top:12px" autocomplete="off">
@@ -1204,6 +1235,12 @@
 
   // ---------- wire up ----------
   var search = $("search");
+  if (typeof ResizeObserver === "function") {
+    var toolsRow = search.closest(".x-tools");
+    new ResizeObserver(function (entries) {
+      document.documentElement.style.setProperty("--scout-sticky-height", Math.ceil(entries[0].target.getBoundingClientRect().height) + "px");
+    }).observe(toolsRow);
+  }
   search.addEventListener("input", function () { query = search.value.trim(); applyFilter(); });
   search.addEventListener("keydown", function(e) {
     if (e.key !== "Enter") return;
