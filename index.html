@@ -113,6 +113,12 @@
       .x-file { display: flex; align-items: center; justify-content: center; min-height: 64px; border: 1px dashed var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-tertiary); color: var(--text-secondary); font: var(--type-label); cursor: pointer; }
       .x-vis { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
       [data-gate][readonly] { cursor: pointer; }
+      .x-agent-meta{margin:0;font-size:.82rem;overflow-wrap:anywhere}
+      .x-agent-link{color:inherit;text-decoration:underline;text-underline-offset:3px}
+      .x-agent-block{min-width:0}
+      .x-agent-block .x-notes li{white-space:normal;overflow-wrap:anywhere}
+      #teamJump{width:100%;min-width:0}
+      #sort button[hidden]{display:none}
     </style>
   </head>
   <body>
@@ -143,12 +149,15 @@
         <section aria-labelledby="t-h">
           <div class="x-tools">
             <p class="x-label" id="t-h" style="margin:0">Teams</p>
-            <input class="x-input" id="search" type="search" placeholder="Filter by team or tag" autocomplete="off" aria-label="Filter by team number or tag" />
+            <input class="x-input" id="search" type="search" placeholder="Find team number, name, or tag" autocomplete="off" aria-label="Find team number, name, or tag" />
+            <select class="x-input" id="teamJump" aria-label="Jump to team"><option value="">Jump to team…</option></select>
+            <p class="x-agent-meta" id="agentStatus" hidden></p>
             <div class="x-sortrow">
               <div class="x-seg" role="group" aria-label="Sort teams" id="sort">
                 <button type="button" data-sort="next" aria-pressed="true">Next match</button>
                 <button type="button" data-sort="num" aria-pressed="false">Number</button>
                 <button type="button" data-sort="rating" aria-pressed="false">Rating</button>
+                <button type="button" data-sort="rank" aria-pressed="false" hidden>Rank</button>
               </div>
               <span class="x-count" id="count"></span>
             </div>
@@ -266,6 +275,120 @@
   var LIVE = {};     // eventId -> live VEX results row data ("live:<eventId>")
   var liveSig = "";
 
+  var FROSTY_ID = "frosty-gears-2026", FROSTY_CODE = "RE-V5RC-26-5056";
+  var FEED_PATH = "standings/2026-12-12-frosty-gears.json", feed = null, feedSig = "", feedBusy = false, feedPending = false;
+  function isFrosty(e) {
+    return !!e && (e.id === FROSTY_ID || e.eventCode === FROSTY_CODE ||
+      (/frosty[ -]+gears/i.test(e.name || "") && evDate(e) === "2026-12-12"));
+  }
+  function frostEvent() {
+    var found = Object.keys(events).find(function (k) { return k !== FROSTY_ID && isFrosty(events[k]); });
+    if (found) {
+      if (events[FROSTY_ID] && !events[FROSTY_ID].saved) {
+        if (cur === FROSTY_ID) cur = found;
+        delete events[FROSTY_ID];
+      }
+      return found;
+    }
+    if (!events[FROSTY_ID]) events[FROSTY_ID] = {
+      id:FROSTY_ID, eventCode:FROSTY_CODE, name:"Frosty Gears · Dec 12, 2026", us:"56721K",
+      date:"2026-12-12", sub:"Grand Forks Frosty Gears · VEX V5", teams:[], matches:[]
+    };
+    return FROSTY_ID;
+  }
+  function agentTeam(n) { return isFrosty(ev()) && feed && feed.byTeam[n] || null; }
+  function safeLink(raw, hosts) {
+    try {
+      var u = new URL(raw);
+      if (u.protocol === "https:" && !u.username && !u.password && hosts.indexOf(u.hostname) >= 0) return u.href;
+    } catch (_) {}
+    return "";
+  }
+  function agentLink(label, url) {
+    var a = document.createElement("a");
+    a.className = "x-agent-link"; a.textContent = label; a.href = url;
+    a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
+  }
+  function numberOrNull(x, min) {
+    return Number.isSafeInteger(x) && x >= min ? x : null;
+  }
+  function cleanFeed(d) {
+    if (!d || d.eventCode !== FROSTY_CODE || !Array.isArray(d.teams)) throw Error("Unexpected event feed");
+    var byTeam = Object.create(null);
+    d.teams.slice(0, 250).forEach(function (r) {
+      if (!r || typeof r.number !== "string" || !/^[A-Z]{0,3}[0-9]{1,6}[A-Z]{0,3}$/.test(r.number)) return;
+      var observations = Array.isArray(r.notes) ? r.notes.slice(0, 100) : [];
+      byTeam[r.number] = {
+        name: typeof r.name === "string" ? r.name.slice(0,120) : "",
+        rank:numberOrNull(r.rank,1), wins:numberOrNull(r.wins,0), losses:numberOrNull(r.losses,0), ties:numberOrNull(r.ties,0),
+        notes:observations.filter(function(n){return n && typeof n.text === "string" && n.text.trim();}).map(function(n){
+          return {text:n.text.slice(0,500), match:typeof n.match === "string" ? n.match.slice(0,30) : "",
+            at:typeof n.at === "string" ? n.at.slice(0,16) : "",
+            url:safeLink(n.url,["youtube.com","www.youtube.com","youtu.be","m.youtube.com"])};
+        })
+      };
+    });
+    return {byTeam:byTeam, updatedAt:typeof d.updatedAt === "string" ? d.updatedAt : "",
+      source:safeLink(d.standingsUrl,["events.vex.com","www.robotevents.com","robotevents.com","lemonvex.com","robotstatistics.com","www.youtube.com","youtu.be"])};
+  }
+  function updateFeedCards() {
+    if (!feed || !isFrosty(ev()) || !loaded) return;
+    Object.keys(feed.byTeam).forEach(function (n) {
+      if (!cards[n]) { ORDER.push(n); if (!T(n)) teamsOf(cur)[n] = blank(); list.appendChild(buildCard(n)); }
+      else { paintSum(n); paintAgentNotes(n, cards[n].agent); }
+    });
+    sortCards(); applyFilter(); paintAgentStatus();
+  }
+  function pullAgentFeed() {
+    if (feedBusy || !isFrosty(ev())) return;
+    feedBusy = true;
+    fetch(FEED_PATH, {cache:"no-store"}).then(function (r) {
+      if (!r.ok) throw Error("No current snapshot"); return r.json();
+    }).then(function (d) {
+      var next = JSON.stringify(d);
+      if (next !== feedSig) { feed = cleanFeed(d); feedSig = next; feedPending = true; }
+    }).catch(function () { /* Keep the last verified snapshot. */ })
+      .finally(function () {
+        feedBusy = false;
+        if (feedPending && isFrosty(ev()) && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)) { feedPending = false; updateFeedCards(); }
+        paintAgentStatus();
+      });
+  }
+  function paintAgentStatus() {
+    var el = $("agentStatus"); el.hidden = !isFrosty(ev()); el.replaceChildren();
+    if (el.hidden) return;
+    if (!feed) { el.textContent = "Standings will appear once results are verified."; return; }
+    var stamp = Date.parse(feed.updatedAt);
+    var asof = Number.isFinite(stamp) ? new Intl.DateTimeFormat("en-US", {timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(stamp) + " CT" : "";
+    var rows = Object.values(feed.byTeam);
+    el.append(rows.length + " teams · " + rows.filter(function(t){return t.rank !== null;}).length + " ranked" +
+      " · " + rows.filter(function(t){return t.notes.length;}).length + " with stream notes" + (asof ? " · " + asof : ""));
+    if (feed.source) el.append(" · ", agentLink("Results source", feed.source));
+    el.append(" · ", agentLink("JSON", FEED_PATH));
+  }
+  function paintAgentNotes(n, group) {
+    var a = agentTeam(n); group.replaceChildren(); group.hidden = !isFrosty(ev());
+    if (group.hidden) return;
+    var label = document.createElement("p"); label.className = "x-label"; label.textContent = "Livestream notes";
+    group.append(label);
+    if (!a || !a.notes.length) {
+      var msg = document.createElement("p"); msg.className = "x-agent-meta"; msg.textContent = "No verified observations yet."; group.append(msg); return;
+    }
+    var ul = document.createElement("ul"); ul.className = "x-notes";
+    a.notes.forEach(function (o) {
+      var li = document.createElement("li"), detail = document.createElement("span");
+      detail.textContent = [o.match,o.at].filter(Boolean).join(" · ");
+      if (detail.textContent) detail.append(" — ");
+      detail.append(o.text); li.append(detail);
+      if (o.url) li.append(agentLink("Clip", o.url));
+      ul.append(li);
+    });
+    group.append(ul);
+  }
+  function rankText(a) {
+    if (!a || a.rank === null) return "";
+    return "#" + a.rank + ([a.wins,a.losses,a.ties].every(function (v) {return v !== null;}) ? " · " + [a.wins,a.losses,a.ties].join("–") : "");
+  }
   function blank() { return { tags: [], rating: 0, pick: false, text: "", notes: [] }; }
   function norm(d) {
     d = d || {};
@@ -328,6 +451,10 @@
     (e.matches || []).forEach(function (m) { (m[2] || []).concat(m[3] || []).forEach(function (t) { if (t !== US && o.indexOf(t) < 0) o.push(t); }); });
     (e.teams || []).forEach(function (t) { if (t !== US && o.indexOf(t) < 0) o.push(t); });
     Object.keys(teamsOf(e.id)).forEach(function (t) { if (t !== US && o.indexOf(t) < 0) o.push(t); });
+    if (isFrosty(e)) {
+      if (o.indexOf(US) < 0) o.unshift(US);
+      if (feed) Object.keys(feed.byTeam).forEach(function(t){ if (o.indexOf(t) < 0) o.push(t); });
+    }
     ORDER = o;
     ORDER.forEach(function (t) { if (!teamsOf(e.id)[t]) teamsOf(e.id)[t] = blank(); });
   }
@@ -494,7 +621,7 @@
     else {
       b.dataset.team = num;
       b.setAttribute("aria-label", num + ", " + role + ". Open notes");
-      b.addEventListener("click", function () { jumpTo(num); });
+      b.addEventListener("click", function () { jumpTo(num, true); });
     }
     return b;
   }
@@ -621,9 +748,14 @@
     rgrp.appendChild(rate);
     body.appendChild(rgrp);
 
+    var agent = document.createElement("div");
+    agent.className = "x-group x-agent-block";
+    paintAgentNotes(num, agent);
+    body.prepend(agent);
+
     var qgrp = document.createElement("div");
     qgrp.className = "x-group";
-    qgrp.innerHTML = '<p class="x-label" style="margin:0">Quick notes</p>';
+    qgrp.innerHTML = '<p class="x-label" style="margin:0">Your quick notes</p>';
     var qform = document.createElement("form");
     qform.className = "x-row";
     qform.setAttribute("autocomplete", "off");
@@ -671,7 +803,7 @@
     });
     qgrp.appendChild(qform);
     qgrp.appendChild(ul);
-    body.appendChild(qgrp);
+    agent.after(qgrp);
 
     var fgrp = document.createElement("div");
     fgrp.className = "x-group";
@@ -691,19 +823,20 @@
     sum.addEventListener("click", function () { setOpen(num, body.hidden); });
     el.appendChild(sum);
     el.appendChild(body);
-    cards[num] = { el: el, sum: sum, body: body, area: area, qin: qin };
+    cards[num] = { el: el, sum: sum, body: body, area: area, qin: qin, agent: agent };
     paintSum(num);
     return el;
   }
 
   function paintSum(num) {
     var t = T(num), c = cards[num];
+    var a = agentTeam(num), rank = rankText(a);
     var mm = withUs(num).map(function (x) { return x.m.q + " " + x.role; }).join(" · ");
     var tags = t.tags.map(function (g) { return '<span class="chip">' + esc(g) + "</span>"; }).join("");
     c.sum.innerHTML =
-      '<span class="x-card__num">' + esc(num) + (t.pick ? ' <span class="dot" style="margin:0">Pick</span>' : "") + "</span>" +
+      '<span class="x-card__num">' + esc(num + (a && a.name ? " · " + a.name : "")) + (t.pick ? ' <span class="dot" style="margin:0">Pick</span>' : "") + "</span>" +
       '<span class="x-card__stars" aria-label="' + (t.rating ? t.rating + " of 5 stars" : "Not rated") + '">' + starsHtml(t.rating) + "</span>" +
-      '<span class="x-card__meta">' + esc(mm || "Not in our matches") + (t.notes.length ? " · " + t.notes.length + " note" + (t.notes.length > 1 ? "s" : "") : "") + "</span>" +
+      '<span class="x-card__meta">' + esc([rank, mm, a && a.notes.length ? a.notes.length + " stream note" + (a.notes.length > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || (isFrosty(ev()) ? "No verified result yet" : "Not in our matches")) + (t.notes.length ? " · " + t.notes.length + " note" + (t.notes.length > 1 ? "s" : "") : "") + "</span>" +
       '<span class="x-card__tags">' + tags + "</span>";
   }
   function setOpen(num, open) {
@@ -758,6 +891,7 @@
   function sortCards() {
     var arr = ORDER.slice();
     arr.sort(function (a, b) {
+      if (sortMode === "rank" && isFrosty(ev())) return ((agentTeam(a) || {}).rank || Infinity) - ((agentTeam(b) || {}).rank || Infinity) || cmpNum(a,b);
       if (sortMode === "num") return cmpNum(a, b);
       if (sortMode === "rating") return (T(b).rating - T(a).rating) || (T(b).pick - T(a).pick) || cmpNum(a, b);
       return nextKey(a) - nextKey(b) || ORDER.indexOf(a) - ORDER.indexOf(b);
@@ -768,17 +902,27 @@
     var q = query.toLowerCase(), shown = 0;
     ORDER.forEach(function (n) {
       var t = T(n);
-      var hit = !q || n.toLowerCase().indexOf(q) > -1 ||
+      var a = agentTeam(n);
+      var hit = !q || n.toLowerCase().indexOf(q) > -1 || (a && a.name.toLowerCase().indexOf(q) > -1) ||
         t.tags.some(function (g) { return g.toLowerCase().indexOf(q) > -1; }) ||
         (t.pick && "pick".indexOf(q) === 0);
       cards[n].el.hidden = !hit;
       if (hit) shown++;
     });
+    var select = $("teamJump");
+    var opt = document.createElement("option"); opt.value = ""; opt.textContent = "Jump to team…";
+    select.replaceChildren(opt);
+    Array.from(list.children).filter(function(c){return !c.hidden;}).forEach(function(c){
+      var n = c.id.slice(5), a = agentTeam(n), option = document.createElement("option");
+      option.value = n; option.textContent = n + (a && a.name ? " · " + a.name : "") + (a && a.rank ? " (#" + a.rank + ")" : "");
+      select.append(option);
+    });
+    select.disabled = !shown;
     $("empty").hidden = shown > 0;
     $("empty").textContent = ORDER.length ? "No teams match that filter." : "No teams yet.";
     $("count").textContent = shown + (shown === ORDER.length ? " teams" : " of " + ORDER.length);
   }
-  function jumpTo(num) {
+  function jumpTo(num, focusQuick) {
     if (!cards[num]) return;
     if (cards[num].el.hidden) { query = ""; search.value = ""; applyFilter(); }
     setOpen(num, true);
@@ -786,7 +930,7 @@
     el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     el.classList.add("is-flash");
     setTimeout(function () { el.classList.remove("is-flash"); }, 1200);
-    if (owner) setTimeout(function () { try { cards[num].qin.focus({ preventScroll: true }); } catch (e) {} }, 350);
+    if (owner && focusQuick) setTimeout(function () { try { cards[num].qin.focus({ preventScroll: true }); } catch (e) {} }, 350);
   }
 
   // ---------- render ----------
@@ -810,11 +954,16 @@
     liveSig = liveSigOf();
     renderLiveLine();
     renderStrip();
+    $("sort").querySelector('[data-sort="rank"]').hidden = !isFrosty(ev());
     sortCards();
     applyFilter();
+    paintAgentStatus();
+    if (isFrosty(ev())) pullAgentFeed();
   }
   function pickCur() {
-    var h = decodeURIComponent((location.hash.match(/ev=([^&]+)/) || [])[1] || "");
+    var frost = frostEvent(), h = "";
+    try { h = decodeURIComponent((location.hash.match(/ev=([^&]+)/) || [])[1] || ""); } catch (_) {}
+    if (h === FROSTY_ID && !events[h]) h = frost;
     if (h && events[h]) cur = h;
     if (!cur || !events[cur]) {
       cur = Object.keys(events).map(function (k) { return events[k]; }).sort(newest)[0].id;
@@ -1056,6 +1205,17 @@
   // ---------- wire up ----------
   var search = $("search");
   search.addEventListener("input", function () { query = search.value.trim(); applyFilter(); });
+  search.addEventListener("keydown", function(e) {
+    if (e.key !== "Enter") return;
+    var q = search.value.trim().toUpperCase(), s = $("teamJump");
+    var n = q && cards[q] && !cards[q].el.hidden ? q : s.options[1] && s.options[1].value;
+    if (n) { e.preventDefault(); jumpTo(n, false); cards[n].sum.focus({preventScroll:true}); }
+  });
+  $("teamJump").addEventListener("change", function() {
+    var n = this.value; if (!n || !cards[n]) return;
+    jumpTo(n, false); cards[n].sum.focus({preventScroll:true});
+  });
+  setInterval(pullAgentFeed, 60000);
   $("sort").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-sort]");
     if (!b) return;
