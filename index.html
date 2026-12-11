@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="hark-hero.css" />
     <link rel="stylesheet" href="hark-charts.css" />
     <style>
-      .page { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+      .page { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
       .x-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .x-top h1 { margin: 0; font: var(--type-heading); }
       .x-top p { margin: 0; font: var(--type-caption); color: var(--text-secondary); }
@@ -85,11 +85,6 @@
       .x-btn { min-height: var(--tap); padding: 0 16px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-label); cursor: pointer; white-space: nowrap; }
       .x-btn--solid { background: var(--fill-primary); color: var(--text-primary-on); border-color: transparent; }
 
-      /* Export bar */
-      .x-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--mat-agent); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur); border-top: 1px solid var(--stroke-primary); }
-      .x-bar__in { max-width: var(--page-max); margin: 0 auto; display: grid; gap: 6px; }
-      .x-bar .x-row .x-btn { flex: 1; }
-      .x-bar p { margin: 0; text-align: center; font: var(--type-caption); color: var(--text-secondary); }
 
       /* Full-screen text */
       .x-sheet { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) var(--gutter) calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--fill-primary-on); }
@@ -142,8 +137,7 @@
         .x-card__num{display:block;font-size:clamp(1rem,4.6vw,1.25rem)}
         .x-card__stars{font-size:14px;letter-spacing:.02em}
         .x-card__body{gap:12px}
-        .x-row .x-btn,.x-bar .x-btn,.x-evrow button,.x-top__side button{min-height:44px}
-        .x-bar{position:static;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+        .x-row .x-btn,.x-evrow button,.x-top__side button{min-height:44px}
         .x-sheet--sm{max-height:92dvh}
       }
       @media (max-width: 355px){
@@ -205,25 +199,6 @@
       </main>
     </div>
 
-    <div class="x-bar" role="region" aria-label="Export">
-      <div class="x-bar__in">
-        <div class="x-row">
-          <button class="x-btn x-btn--solid" type="button" id="copyAll">Copy all notes</button>
-          <button class="x-btn" type="button" id="showText">Show as text</button>
-        </div>
-        <p id="notice">Loading notes from the cloud…</p>
-      </div>
-    </div>
-
-    <div class="x-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-      <div class="x-sheet__head">
-        <h2 id="sheetTitle">All notes</h2>
-        <button class="x-btn" type="button" id="sheetCopy">Copy</button>
-        <button class="x-btn x-btn--solid" type="button" id="sheetClose">Close</button>
-      </div>
-      <textarea id="sheetText" readonly aria-label="All notes as plain text"></textarea>
-    </div>
-
     <div class="x-sheet x-sheet--sm" id="authSheet" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="x-sheet__in">
         <div class="x-sheet__head">
@@ -276,6 +251,8 @@
   var SUPA_URL = "https://mtcfiumybawwwcioawyv.supabase.co";
   var SUPA_KEY = "sb_publishable_Z_WT3N7VKT3wGLj0slXaaA_ndnqSf5P";
   var OWNER = "archerandorjohnson@gmail.com";
+  // Nov 14 Fisher registration: https://roboworld.ai/events/VE-V5-26-65582
+  var FISHER_ROSTER = ["1532B","1532C","1532D","1532N","4149C","5450A","5450C","5450D","7458F","9821A","9821B","9821C","9821D","9821E","9821F","9821G","11532A","11532B","11532C","11532D","11532E","11532H","11532J","11532R","30029B","56549A","56549B","56549E","56721A","56721K","56721Z","59936A","59936B","81207E","81207F","96671C","96671H","96671S","96671T","96671V"];
   var DEFAULT_EV = { id: "fisher-2026", name: "Fisher · Nov 14, 2026", us: "56721K", date: "2026-11-14",
     sub: "Fisher Robotics VEX V5 · Sat Nov 14, 2026", created: "Sat 2026-11-14 2:00 AM CST (UTC-06:00)", teams: [], matches: [
     ["Q8", "10:11 AM", ["56721K", "11532D"], ["56549B", "59936A"], "UND"],
@@ -475,6 +452,7 @@
     if (/T/.test(e.created)) { var d = new Date(e.created); if (!isNaN(d)) return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     return m[0];
   }
+  function fisherUnplayed(id, team) { return id === DEFAULT_EV.id && team === "11532C"; }
   function setupEvent() {
     var e = ev();
     US = e.us || "56721K";
@@ -487,6 +465,12 @@
     if (isFrosty(e)) {
       if (o.indexOf(US) < 0) o.unshift(US);
       if (feed) Object.keys(feed.byTeam).forEach(function(t){ if (o.indexOf(t) < 0) o.push(t); });
+    }
+    if (e.id === DEFAULT_EV.id) {
+      FISHER_ROSTER.forEach(function (n) { if (o.indexOf(n) < 0) o.push(n); });
+      // The archived event feed has 84 matches and 39 ranked teams.
+      // 11532C was registered but appears in no posted match or rank.
+      o = o.filter(function (n) { return !fisherUnplayed(e.id, n); });
     }
     ORDER = o;
     ORDER.forEach(function (t) { if (!teamsOf(e.id)[t]) teamsOf(e.id)[t] = blank(); });
@@ -589,7 +573,6 @@
     $("authBtn").textContent = owner ? "Sign out" : "Sign in";
     $("newEv").hidden = !owner;
     [].forEach.call(document.querySelectorAll("[data-gate]"), function (el) { if (owner) el.removeAttribute("readonly"); else el.setAttribute("readonly", ""); });
-    $("notice").textContent = owner ? "Signed in. Every change saves to the cloud for the whole team." : "View only. Updates live. Tap any control to sign in and edit.";
     idleStatus();
   }
 
@@ -897,7 +880,7 @@
 
   function addTeam(raw) {
     var num = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-    if (!num || num === US) return null;
+    if (!num || num === US || fisherUnplayed(cur, num)) return null;
     if (!T(num)) {
       teamsOf(cur)[num] = blank();
       ORDER.push(num);
@@ -1021,6 +1004,7 @@
         var now = notes[cur] || {};
         Object.keys(now).forEach(function (n) {
           if (JSON.stringify(now[n]) === JSON.stringify(prevCards[n])) return;
+          if (fisherUnplayed(cur, n)) return;
           if (cards[n]) refreshCard(n); else { if (ORDER.indexOf(n) < 0) ORDER.push(n); list.appendChild(buildCard(n)); }
         });
         refreshDots(); applyFilter();
@@ -1036,62 +1020,6 @@
       setSave("Can't reach cloud", "is-err");
       return false;
     });
-  }
-
-  // ---------- export ----------
-  function exportText() {
-    var e = ev();
-    var lines = [titleOf(e), e.sub || e.name, ""];
-    var arr = ORDER.slice().sort(cmpNum);
-    arr.forEach(function (n) {
-      var t = T(n);
-      var ms = withUs(n).map(function (x) { return x.m.q + " " + x.role; }).join(", ");
-      lines.push("== " + n + (ms ? " (" + ms + ")" : "") + " ==");
-      lines.push("Rating: " + (t.rating ? t.rating + "/5" : "not rated") + (t.pick ? " · Would pick as partner" : ""));
-      lines.push("Tags: " + (t.tags.length ? t.tags.join(", ") : "none"));
-      if (t.text.trim()) lines.push("Notes: " + t.text.trim());
-      t.notes.forEach(function (q) { lines.push("- " + q.t + " – " + q.text); });
-      lines.push("");
-    });
-    return lines.join("\n");
-  }
-  var sheet = $("sheet"), sheetText = $("sheetText");
-  function openSheet() {
-    sheetText.value = exportText();
-    sheet.hidden = false;
-    document.body.style.overflow = "hidden";
-    setTimeout(function () { try { sheetText.focus(); sheetText.select(); } catch (e) {} }, 30);
-  }
-  function closeSheet() { sheet.hidden = true; document.body.style.overflow = ""; }
-  function flash(btn, msg) {
-    var old = btn.dataset.label || btn.textContent;
-    btn.dataset.label = old;
-    btn.textContent = msg;
-    clearTimeout(btn._t);
-    btn._t = setTimeout(function () { btn.textContent = old; }, 1800);
-  }
-  function legacyCopy(text) {
-    try {
-      var ta = document.createElement("textarea");
-      ta.value = text; ta.setAttribute("readonly", "");
-      ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.top = "0";
-      document.body.appendChild(ta); ta.select();
-      var ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      return ok;
-    } catch (e) { return false; }
-  }
-  function copyAll(btn) {
-    var text = exportText();
-    function fail() {
-      if (legacyCopy(text)) { flash(btn, "Copied"); return; }
-      flash(btn, "Select and copy");
-      openSheet();
-    }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { flash(btn, "Copied"); }, fail);
-      else fail();
-    } catch (e) { fail(); }
   }
 
   // ---------- sign-in sheet ----------
@@ -1272,13 +1200,8 @@
   });
   $("evSel").addEventListener("change", function () { cur = this.value; location.hash = "ev=" + encodeURIComponent(cur); renderAll(); fetchLive(); });
   window.addEventListener("hashchange", function () { var p = cur; pickCur(); if (p !== cur) { renderAll(); fetchLive(); } });
-  $("copyAll").addEventListener("click", function () { copyAll(this); });
-  $("showText").addEventListener("click", openSheet);
-  $("sheetCopy").addEventListener("click", function () { try { sheetText.focus(); sheetText.select(); } catch (e) {} copyAll(this); });
-  $("sheetClose").addEventListener("click", closeSheet);
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    if (!sheet.hidden) closeSheet();
     if (!authSheet.hidden) closeAuth();
     if (!evSheet.hidden) closeEv();
   });
@@ -1294,7 +1217,7 @@
         if (owner && timers[id + ":" + team]) return;
         var before = JSON.stringify((notes[id] || {})[team] || null);
         ingest(r);
-        if (id !== cur || JSON.stringify(notes[id][team]) === before) return;
+        if (id !== cur || fisherUnplayed(id, team) || JSON.stringify(notes[id][team]) === before) return;
         if (cards[team]) refreshCard(team);
         else { ORDER.push(team); list.appendChild(buildCard(team)); sortCards(); }
         refreshDots(); applyFilter();
