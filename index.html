@@ -121,7 +121,9 @@
       #sort button[hidden]{display:none}
       #agentStatus:not([hidden]){margin:0 0 10px}
       .x-card{scroll-margin-top:calc(var(--scout-sticky-height, 150px) + env(safe-area-inset-top, 0px) + 8px)}
+      .x-finders{display:grid;gap:8px}
       .x-card__sum{grid-template-columns:minmax(0,1fr) auto}
+      .x-card__sum:focus-visible{outline:2px solid var(--fill-primary);outline-offset:-3px;border-radius:var(--r-m)}
       .x-card__num,.x-card__meta{min-width:0;overflow-wrap:anywhere}
       .x-agent-block .x-notes li{min-height:44px}
       .x-agent-block .x-notes a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;padding-inline:4px;flex:none}
