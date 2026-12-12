@@ -224,16 +224,19 @@
         body[data-view="next"] .x-of__t{min-height:34px;min-width:0;font-size:14px;padding:2px 6px}
         body[data-view="next"] .x-of__q{font-size:.85rem}
         body[data-view="next"] #m-h,body[data-view="next"] #strip{display:none}
-        body[data-view="next"][data-ours="1"] .x-lbl-of,body[data-view="next"][data-ours="1"] #onField{display:none}
-        body[data-view="next"][data-ours="1"] #m-h{display:block}
-        body[data-view="next"][data-ours="1"] #strip{display:flex;flex:1;min-height:0}
+        body[data-view="next"] #upNext{flex:0 0 auto;margin:0 0 8px}
+        body[data-view="next"] .x-dash{margin:0}
         body[data-view="next"] .x-tile.is-on{outline:2px solid var(--fill-primary);outline-offset:-2px}
       }
       @media (max-width: 640px) and (max-height: 700px){
         body[data-view="next"] .x-lbl-next,body[data-view="next"] .x-hero__field{display:none}
         body[data-view="next"] .x-sq{min-height:38px}
         body[data-view="next"] .x-sq small{display:none}
+        body[data-view="next"] .x-dash .x-tile:nth-child(n+5){display:none}
       }
+      .x-dash{grid-template-columns:repeat(4,1fr)}
+      .x-dash .x-tile b{font-size:1.25rem}
+      #upNext{margin:0 0 14px}
       .x-aiboard{display:grid;gap:10px}
       .x-airow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px;border-radius:16px;background:var(--fill-tertiary);border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
       .x-airow__rk{font-size:13px;font-weight:600;color:var(--text-secondary);min-width:28px}
@@ -286,9 +289,11 @@
         <section aria-labelledby="m-h" id="matchSec">
           <p class="x-label x-lbl-next">Our next match</p>
           <div class="x-hero" id="hero"></div>
+          <p class="x-label x-lbl-up">Then us</p>
+          <div class="x-onfield" id="upNext"></div>
+          <p class="x-label x-lbl-st">Our day so far</p>
           <div class="x-dash" id="dash"></div>
-          <p class="x-label x-lbl-of">On the field now</p>
-          <div class="x-onfield" id="onField"></div>
+          <div class="x-onfield" id="onField" hidden></div>
           <p class="x-label" id="m-h">Our matches</p>
           <div class="x-strip" id="strip"></div>
         </section>
@@ -904,43 +909,66 @@
     heroTarget = matchDate(m);
     tickHero(); renderOnField(); renderDash(m);
   }
+  function ourStats() {
+    var w = 0, l = 0, t = 0, pts = 0, hi = 0, n = 0, against = 0;
+    MATCHES.forEach(function (x) {
+      var z = x.live; if (!z || !z.started) return;
+      var usRed = (z.red || []).indexOf(US) > -1, a = +(usRed ? z.rs : z.bs) || 0, b = +(usRed ? z.bs : z.rs) || 0;
+      n++; pts += a; against += b; hi = Math.max(hi, a); if (a > b) w++; else if (a < b) l++; else t++;
+    });
+    return { w: w, l: l, t: t, pts: pts, hi: hi, n: n, against: against };
+  }
+  function matchesAway(q) {
+    var all = allMatchesNow(), cur = -1, now = Date.now(), ours = -1;
+    all.forEach(function (x, i) { if (x.started) cur = i; if (ours < 0 && x.q === q) ours = i; });
+    if (cur < 0) all.forEach(function (x, i) { var d = matchDate(x); if (d && d.getTime() <= now) cur = i; });
+    return ours > -1 ? Math.max(ours - Math.max(cur, 0), 0) : null;
+  }
+  function renderUpNext(nx) {
+    var box = $("upNext"); if (!box) return;
+    box.replaceChildren();
+    var rows = nx > -1 ? MATCHES.slice(nx + 1, nx + 3) : [];
+    box.hidden = !rows.length;
+    var lb = document.querySelector(".x-lbl-up"); if (lb) lb.hidden = !rows.length;
+    rows.forEach(function (m) {
+      var d = document.createElement("div"); d.className = "x-of";
+      var aw = matchesAway(m.q);
+      d.innerHTML = '<span class="x-of__q">' + esc(m.q) + "<small>" + esc([m.time, m.field, aw === null ? "" : aw + " away"].filter(Boolean).join(" · ")) + "</small></span>";
+      [["red", m.red], ["blue", m.blue]].forEach(function (p) {
+        var a = document.createElement("div"); a.className = "x-of__al x-of__al--" + p[0];
+        p[1].forEach(function (n) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "x-of__t" + (n === US ? " is-us" : ""); b.textContent = n;
+          b.addEventListener("click", function () { if (n !== US) jumpTo(n, true); });
+          a.append(b);
+        });
+        d.append(a);
+      });
+      box.append(d);
+    });
+  }
   function renderDash(m) {
     var box = $("dash"); if (!box) return;
-    box.replaceChildren();
-    if (!m) { box.hidden = true; return; }
-    box.hidden = false;
-    function tile(label, big, sub, onTap, hot) {
-      var t = document.createElement(onTap ? "button" : "div");
-      if (onTap) { t.type = "button"; t.addEventListener("click", onTap); }
+    box.replaceChildren(); box.hidden = false;
+    renderUpNext(m ? nextMatchIndex() : -1);
+    function tile(label, big, sub, hot) {
+      var t = document.createElement("div");
       t.className = "x-tile" + (hot ? " is-hot" : "");
       t.innerHTML = "<span>" + esc(label) + "</span><b>" + esc(big) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "");
       box.append(t);
     }
-    // matches until ours
-    var all = allMatchesNow(), cur = -1, now = Date.now(), ours = -1;
-    all.forEach(function (x, i) { if (x.started) cur = i; if (ours < 0 && x.q === m.q) ours = i; });
-    if (cur < 0) all.forEach(function (x, i) { var d = matchDate(x); if (d && d.getTime() <= now) cur = i; });
-    var away = ours > -1 ? ours - Math.max(cur, 0) : null;
-    if (away !== null) away = Math.max(away, 0);
-    tile("Matches away", away === null ? "–" : away === 0 ? "Now" : String(away), away === 0 ? "Head to the field" : away !== null && away <= 2 ? "Go to queue" : "until " + m.q, null, away !== null && away <= 2);
-    // record + rank
-    var L = curLive(), r = L && L.rankings && L.rankings[US];
-    var w = 0, l = 0, tt = 0;
-    MATCHES.forEach(function (x) { var s2 = scoreText(x); if (/^W/.test(s2)) w++; else if (/^L/.test(s2)) l++; else if (/^T/.test(s2)) tt++; });
-    if (r) { w = r.w || 0; l = r.l || 0; tt = r.t || 0; }
-    tile("Record", w + "-" + l + "-" + tt, r && r.rank ? "Rank #" + r.rank : "Not ranked yet");
-    // scouted in next match
-    var others = m.red.concat(m.blue).filter(function (n) { return n !== US; });
-    var todo = others.filter(function (n) { var t = T(n); return !(t && hasNotes(t)); });
-    tile("Next match scouted", (others.length - todo.length) + " of " + others.length, todo.length ? "Tap to scout " + todo[0] : "All set", todo.length ? function () { jumpTo(todo[0], true); } : null, false);
-    // our matches left
-    var left = MATCHES.filter(function (x, i) { return i >= nextMatchIndex(); }).length;
-    var oursOn = document.body.dataset.ours === "1";
-    tile("Our matches left", String(left), oursOn ? "Tap for on field" : "Tap to see them", function () {
-      document.body.dataset.ours = document.body.dataset.ours === "1" ? "0" : "1"; renderDash(m);
-      if (document.body.dataset.ours === "1") renderStrip();
-    });
-    if (oursOn) box.lastChild.classList.add("is-on");
+    var away = m ? matchesAway(m.q) : null;
+    var L = curLive(), r = L && L.rankings && L.rankings[US], s = ourStats(), sx = statsOf(US);
+    var w = r ? r.w || 0 : s.w, l = r ? r.l || 0 : s.l, tt = r ? r.t || 0 : s.t;
+    // row 1 (always shown)
+    tile("Matches away", away === null ? "–" : away === 0 ? "Now" : String(away), away === 0 ? "Head to the field" : away !== null && away <= 2 ? "Go to queue" : m ? "until " + m.q : "", away !== null && away <= 2);
+    tile("Record", w + "-" + l + "-" + tt, s.n + " played");
+    tile("Rank", r && r.rank ? "#" + r.rank : "–", r && r.rank ? "of " + Object.keys(L.rankings).length : "Not ranked yet");
+    tile("Points scored", String(s.pts), s.n ? "avg " + Math.round(s.pts / s.n) : "No matches yet");
+    // row 2 (hidden on short phones)
+    tile("High score", s.n ? String(s.hi) : "–", "");
+    tile("Points allowed", s.n ? String(s.against) : "–", s.n ? "avg " + Math.round(s.against / s.n) : "");
+    tile("Auton pts", sx.ap === null ? "–" : String(sx.ap), "");
+    tile("Skills", sx.sk && (sx.sk.dAtt || sx.sk.pAtt) ? String(sx.sk.driver + sx.sk.prog) : "–", sx.sk && sx.sk.rank ? "#" + sx.sk.rank + " skills" : "");
   }
   function allMatchesNow() {
     var L = curLive(), e = ev();
