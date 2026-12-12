@@ -202,33 +202,17 @@
     <div class="x-sheet x-sheet--sm" id="authSheet" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="x-sheet__in">
         <div class="x-sheet__head">
-          <h2 id="authTitle">Edit access</h2>
+          <h2 id="authTitle">Request to edit</h2>
           <button class="x-btn" type="button" id="authClose">Close</button>
         </div>
         <div id="stepReq" class="x-sheet__in">
-          <p class="x-msg">Anyone can view. To edit, ask Archer once. When he approves, this phone can edit for good.</p>
-          <input class="x-input" id="reqName" maxlength="60" placeholder="Your name" autocomplete="name" aria-label="Your name" />
-          <button class="x-btn x-btn--solid" type="button" id="reqSend">Request edit access</button>
-        </div>
-        <div id="stepWait" class="x-sheet__in" hidden>
-          <p class="x-msg" id="waitMsg">Request sent. Archer will get an email. You can edit as soon as he approves.</p>
+          <input class="x-input" id="reqName" maxlength="60" placeholder="Name" autocomplete="name" aria-label="Name" />
+          <input class="x-input" id="reqEmail" type="email" maxlength="120" placeholder="Email" autocomplete="email" aria-label="Email" />
+          <button class="x-btn x-btn--solid" type="button" id="reqSend" style="width:100%;padding:16px;font-size:17px">Request</button>
         </div>
         <div id="stepAdmin" class="x-sheet__in" hidden>
-          <p class="x-label" style="margin:0">Requests</p>
           <div id="reqList"></div>
-        </div>
-        <button class="x-btn" type="button" id="ownerLink" style="align-self:flex-start;opacity:.6">Archer? Sign in</button>
-        <div id="step1" class="x-sheet__in" hidden>
-          <p class="x-msg">We'll email Archer's account a sign-in link.</p>
-          <input class="x-input" id="email" type="email" value="archerandorjohnson@gmail.com" autocomplete="email" aria-label="Email" />
-          <button class="x-btn x-btn--solid" type="button" id="sendCode">Email me a sign-in link</button>
-        </div>
-        <div id="step2" class="x-sheet__in" hidden>
-          <p class="x-msg">Check your email and tap the sign-in link on this device. If the email shows a code instead, type it here.</p>
-          <div class="x-row">
-            <input class="x-input" id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Sign-in code" />
-            <button class="x-btn x-btn--solid" type="button" id="verify">Sign in</button>
-          </div>
+          <button class="x-btn" type="button" id="ownerOut" style="align-self:flex-start">Sign out</button>
         </div>
         <p class="x-msg" id="authMsg"></p>
       </div>
@@ -1042,13 +1026,12 @@
   // ---------- access: anonymous viewers, approve-once editors, Archer owner ----------
   var authSheet = $("authSheet"), pendingList = [];
   function showSteps() {
-    $("stepReq").hidden = isOwner || owner || !!(editor && editor.status === "pending");
-    $("stepWait").hidden = !(editor && editor.status === "pending") || isOwner;
-    if (editor && editor.status === "denied" && !isOwner) { $("stepReq").hidden = true; $("stepWait").hidden = false; $("waitMsg").textContent = "Archer didn't approve this request."; }
+    $("authTitle").textContent = isOwner ? "Edit requests" : "Request to edit";
     $("stepAdmin").hidden = !isOwner;
-    $("ownerLink").textContent = isOwner ? "Sign out" : "Archer? Sign in";
-    $("ownerLink").hidden = owner && !isOwner;
-    $("step1").hidden = true; $("step2").hidden = true;
+    var waiting = editor && editor.status === "pending";
+    $("stepReq").hidden = isOwner || owner || waiting;
+    if (!isOwner && waiting) $("authMsg").textContent = "Request sent. You can edit as soon as Archer approves.";
+    if (!isOwner && editor && editor.status === "denied") { $("stepReq").hidden = true; $("authMsg").textContent = "Archer didn't approve this request."; }
     if (isOwner) paintRequests();
   }
   function openAuth() {
@@ -1060,27 +1043,30 @@
   function closeAuth() { authSheet.hidden = true; }
   $("authBtn").addEventListener("click", function () { if (owner && !isOwner) return; openAuth(); });
   $("authClose").addEventListener("click", closeAuth);
-  $("ownerLink").addEventListener("click", function () {
-    if (isOwner) { sb.auth.signOut().then(function () { return sb.auth.signInAnonymously(); }); closeAuth(); return; }
-    $("stepReq").hidden = true; $("stepWait").hidden = true; $("step1").hidden = false;
-  });
+  $("ownerOut").addEventListener("click", function () { sb.auth.signOut().then(function () { return sb.auth.signInAnonymously(); }); closeAuth(); });
   $("reqSend").addEventListener("click", function () {
-    var name = $("reqName").value.trim();
-    if (!name) { $("authMsg").textContent = "Type your name so Archer knows who it is."; return; }
+    var name = $("reqName").value.trim(), email = $("reqEmail").value.trim().toLowerCase();
+    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("authMsg").textContent = "Add your name and email."; return; }
+    if (email === OWNER) {
+      $("authMsg").textContent = "Sending…";
+      sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname + location.search } }).then(function (r) {
+        $("authMsg").textContent = r.error ? r.error.message : "Check your email and tap the sign-in link on this phone.";
+      });
+      return;
+    }
     if (!myUid) { $("authMsg").textContent = "Still connecting. Try again in a second."; return; }
     $("authMsg").textContent = "Sending…";
-    sb.from("editors").insert({ uid: myUid, name: name.slice(0, 60) }).then(function (r) {
+    sb.from("editors").insert({ uid: myUid, name: name.slice(0, 60), email: email.slice(0, 120) }).then(function (r) {
       if (r.error && !/duplicate/i.test(r.error.message)) { $("authMsg").textContent = r.error.message; return; }
-      $("authMsg").textContent = "";
       editor = { status: "pending", name: name }; showSteps(); paintAuth();
     });
   });
   function paintRequests() {
     var box = $("reqList"); box.replaceChildren();
-    if (!pendingList.length) { var p = document.createElement("p"); p.className = "x-msg"; p.textContent = "No requests waiting."; box.append(p); return; }
+    if (!pendingList.length) { var p = document.createElement("p"); p.className = "x-msg"; p.textContent = "No requests waiting. You're signed in as Archer."; box.append(p); return; }
     pendingList.forEach(function (q) {
       var row = document.createElement("div"); row.className = "x-row"; row.style.alignItems = "center";
-      var n = document.createElement("span"); n.style.flex = "1"; n.textContent = q.name;
+      var n = document.createElement("span"); n.style.flex = "1"; n.textContent = q.name + (q.email ? " · " + q.email : "");
       var ok = document.createElement("button"); ok.className = "x-btn x-btn--solid"; ok.type = "button"; ok.textContent = "Approve";
       var no = document.createElement("button"); no.className = "x-btn"; no.type = "button"; no.textContent = "Deny";
       ok.onclick = function () { decide(q.uid, "approved"); };
@@ -1097,7 +1083,7 @@
   }
   function loadRequests() {
     if (!isOwner) return Promise.resolve();
-    return sb.from("editors").select("uid,name,status,created_at").eq("status", "pending").order("created_at").then(function (r) {
+    return sb.from("editors").select("uid,name,email,status,created_at").eq("status", "pending").order("created_at").then(function (r) {
       pendingList = (r.data || []); paintAuth(); if (!authSheet.hidden) paintRequests();
     });
   }
@@ -1109,22 +1095,6 @@
       openAuth(); $("authMsg").textContent = "Approved. They can edit now.";
     });
   }
-  $("sendCode").addEventListener("click", function () {
-    if (!sb) return;
-    $("authMsg").textContent = "Sending…";
-    sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname + location.search } }).then(function (r) {
-      if (r.error) { $("authMsg").textContent = r.error.message; return; }
-      $("authMsg").textContent = "";
-      $("step1").hidden = true; $("step2").hidden = false;
-    });
-  });
-  $("verify").addEventListener("click", function () {
-    $("authMsg").textContent = "Checking…";
-    sb.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" }).then(function (r) {
-      if (r.error) { $("authMsg").textContent = r.error.message; return; }
-      $("authMsg").textContent = ""; closeAuth();
-    });
-  });
   var lastUid = null;
   function setOwner(session) {
     var was = owner;
