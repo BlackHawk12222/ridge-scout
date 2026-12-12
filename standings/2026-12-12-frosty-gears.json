@@ -5,12 +5,12 @@
    "number": "96671V",
    "name": "Quad Aces",
    "rank": 1,
-   "wins": 3,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
-   "ap": 36,
-   "sp": 95,
+   "ap": 24,
+   "sp": 62,
    "skills": {
     "driver": 0,
     "prog": 28,
@@ -20,10 +20,21 @@
    }
   },
   {
-   "number": "30029B",
-   "name": "Code X",
+   "number": "30029C",
+   "name": "CodeMax",
    "rank": 2,
    "wins": 3,
+   "losses": 0,
+   "ties": 0,
+   "notes": [],
+   "ap": 36,
+   "sp": 78
+  },
+  {
+   "number": "30029B",
+   "name": "Code X",
+   "rank": 3,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [
@@ -34,8 +45,8 @@
      "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
     }
    ],
-   "ap": 36,
-   "sp": 87,
+   "ap": 24,
+   "sp": 39,
    "skills": {
     "driver": 48,
     "prog": 18,
@@ -45,26 +56,33 @@
    }
   },
   {
-   "number": "30029C",
-   "name": "CodeMax",
-   "rank": 3,
-   "wins": 3,
+   "number": "76151A",
+   "name": "Iron Maniacs",
+   "rank": 4,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
-   "ap": 36,
-   "sp": 78
+   "ap": 24,
+   "sp": 38,
+   "skills": {
+    "driver": 0,
+    "prog": 0,
+    "dAtt": 0,
+    "pAtt": 2,
+    "rank": 18
+   }
   },
   {
    "number": "96671H",
    "name": "Hitmen",
-   "rank": 4,
-   "wins": 3,
+   "rank": 5,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
-   "ap": 36,
-   "sp": 54,
+   "ap": 24,
+   "sp": 36,
    "skills": {
     "driver": 88,
     "prog": 50,
@@ -76,8 +94,8 @@
   {
    "number": "9821E",
    "name": "Expectations vs Reality",
-   "rank": 5,
-   "wins": 3,
+   "rank": 6,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
@@ -88,19 +106,37 @@
     "pAtt": 3,
     "rank": 5
    },
-   "ap": 36,
-   "sp": 51
+   "ap": 24,
+   "sp": 36
+  },
+  {
+   "number": "9050A",
+   "name": "G-Force",
+   "rank": 7,
+   "wins": 2,
+   "losses": 0,
+   "ties": 0,
+   "notes": [],
+   "ap": 18,
+   "sp": 42,
+   "skills": {
+    "driver": 28,
+    "prog": 0,
+    "dAtt": 2,
+    "pAtt": 0,
+    "rank": 8
+   }
   },
   {
    "number": "96671T",
    "name": "Tyrant",
-   "rank": 6,
-   "wins": 3,
+   "rank": 8,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
-   "ap": 30,
-   "sp": 32,
+   "ap": 18,
+   "sp": 14,
    "skills": {
     "driver": 48,
     "prog": 10,
@@ -110,10 +146,28 @@
    }
   },
   {
+   "number": "9050E",
+   "name": "Galaxy",
+   "rank": 9,
+   "wins": 2,
+   "losses": 0,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Red. Tall triangular arm front and back (lift or flipper, unsure), tank drive. Ended parked on the left wall beside a stacked goal. No scoring seen.",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ],
+   "ap": 12,
+   "sp": 86
+  },
+  {
    "number": "9821F",
    "name": "Loading...",
-   "rank": 7,
-   "wins": 3,
+   "rank": 10,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
@@ -124,24 +178,24 @@
     "pAtt": 0,
     "rank": 10
    },
-   "ap": 24,
-   "sp": 86
+   "ap": 12,
+   "sp": 38
   },
   {
    "number": "1532D",
    "name": "Synergy",
-   "rank": 8,
-   "wins": 3,
+   "rank": 11,
+   "wins": 2,
    "losses": 0,
    "ties": 0,
    "notes": [],
-   "ap": 24,
-   "sp": 63
+   "ap": 12,
+   "sp": 30
   },
   {
    "number": "20973B",
    "name": "Bluetooth Disconnected",
-   "rank": 9,
+   "rank": 12,
    "wins": 2,
    "losses": 1,
    "ties": 0,
@@ -150,27 +204,9 @@
    "sp": 40
   },
   {
-   "number": "76151A",
-   "name": "Iron Maniacs",
-   "rank": 10,
-   "wins": 2,
-   "losses": 1,
-   "ties": 0,
-   "notes": [],
-   "ap": 30,
-   "sp": 52,
-   "skills": {
-    "driver": 0,
-    "prog": 0,
-    "dAtt": 0,
-    "pAtt": 2,
-    "rank": 18
-   }
-  },
-  {
    "number": "58072G",
    "name": "The Mitochondria",
-   "rank": 11,
+   "rank": 13,
    "wins": 2,
    "losses": 1,
    "ties": 0,
@@ -186,10 +222,64 @@
    }
   },
   {
+   "number": "4149C",
+   "name": "Houston We Have a Problem",
+   "rank": 14,
+   "wins": 2,
+   "losses": 1,
+   "ties": 0,
+   "notes": [],
+   "ap": 24,
+   "sp": 71,
+   "skills": {
+    "driver": 8,
+    "prog": 0,
+    "dAtt": 2,
+    "pAtt": 0,
+    "rank": 14
+   }
+  },
+  {
+   "number": "9821C",
+   "name": "Chain Reaction",
+   "rank": 15,
+   "wins": 2,
+   "losses": 1,
+   "ties": 0,
+   "notes": [],
+   "skills": {
+    "driver": 58,
+    "prog": 0,
+    "dAtt": 2,
+    "pAtt": 0,
+    "rank": 4
+   },
+   "ap": 12,
+   "sp": 90
+  },
+  {
+   "number": "1532C",
+   "name": "Abominable Snowmen",
+   "rank": 16,
+   "wins": 2,
+   "losses": 1,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Red. Angled arms plus a rear/upper arm. Looked tilted mid-match (contact, unsure). Ended locked up with 56721A in the center.",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ],
+   "ap": 0,
+   "sp": 109
+  },
+  {
    "number": "1532N",
    "name": "North Stars",
-   "rank": 12,
-   "wins": 2,
+   "rank": 17,
+   "wins": 1,
    "losses": 1,
    "ties": 0,
    "notes": [
@@ -207,136 +297,57 @@
     "pAtt": 0,
     "rank": 20
    },
-   "ap": 24,
-   "sp": 94
+   "ap": 18,
+   "sp": 80
   },
   {
-   "number": "4149C",
-   "name": "Houston We Have a Problem",
-   "rank": 13,
-   "wins": 2,
-   "losses": 1,
-   "ties": 0,
-   "notes": [],
-   "ap": 24,
-   "sp": 71,
-   "skills": {
-    "driver": 8,
-    "prog": 0,
-    "dAtt": 2,
-    "pAtt": 0,
-    "rank": 14
-   }
-  },
-  {
-   "number": "76151H",
-   "name": "Caffeination and Domination",
-   "rank": 14,
-   "wins": 2,
-   "losses": 1,
-   "ties": 0,
-   "notes": [],
-   "ap": 24,
-   "sp": 44
-  },
-  {
-   "number": "9050A",
-   "name": "G-Force",
-   "rank": 15,
-   "wins": 2,
+   "number": "5300D",
+   "name": "FerdaMen",
+   "rank": 18,
+   "wins": 1,
    "losses": 1,
    "ties": 0,
    "notes": [],
    "ap": 18,
-   "sp": 90,
-   "skills": {
-    "driver": 28,
-    "prog": 0,
-    "dAtt": 2,
-    "pAtt": 0,
-    "rank": 8
-   }
-  },
-  {
-   "number": "9050E",
-   "name": "Galaxy",
-   "rank": 16,
-   "wins": 2,
-   "losses": 1,
-   "ties": 0,
-   "notes": [
-    {
-     "text": "Red. Tall triangular arm front and back (lift or flipper, unsure), tank drive. Ended parked on the left wall beside a stacked goal. No scoring seen.",
-     "match": "Q1",
-     "at": "10:35 AM",
-     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-    }
-   ],
-   "ap": 12,
-   "sp": 119
+   "sp": 42
   },
   {
    "number": "1532B",
    "name": "Eclipse",
-   "rank": 17,
-   "wins": 2,
-   "losses": 1,
-   "ties": 0,
-   "notes": [],
-   "ap": 12,
-   "sp": 92
-  },
-  {
-   "number": "9821C",
-   "name": "Chain Reaction",
-   "rank": 18,
-   "wins": 2,
-   "losses": 1,
-   "ties": 0,
-   "notes": [],
-   "skills": {
-    "driver": 58,
-    "prog": 0,
-    "dAtt": 2,
-    "pAtt": 0,
-    "rank": 4
-   },
-   "ap": 12,
-   "sp": 90
-  },
-  {
-   "number": "5300B",
-   "name": "Wall-E 2.0",
    "rank": 19,
-   "wins": 2,
+   "wins": 1,
    "losses": 1,
    "ties": 0,
    "notes": [],
    "ap": 12,
-   "sp": 28
+   "sp": 62
   },
   {
-   "number": "1532C",
-   "name": "Abominable Snowmen",
+   "number": "23811W",
+   "name": "Moon Knights",
    "rank": 20,
-   "wins": 2,
+   "wins": 1,
    "losses": 1,
    "ties": 0,
-   "notes": [
-    {
-     "text": "Red. Angled arms plus a rear/upper arm. Looked tilted mid-match (contact, unsure). Ended locked up with 56721A in the center.",
-     "match": "Q1",
-     "at": "10:35 AM",
-     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-    }
-   ],
-   "ap": 0,
-   "sp": 109
+   "notes": [],
+   "ap": 12,
+   "sp": 61
+  },
+  {
+   "number": "76151H",
+   "name": "Caffeination and Domination",
+   "rank": 21,
+   "wins": 1,
+   "losses": 1,
+   "ties": 0,
+   "notes": [],
+   "ap": 12,
+   "sp": 26
   },
   {
    "number": "76151M",
    "name": "The Fantastic 7",
-   "rank": 21,
+   "rank": 22,
    "wins": 1,
    "losses": 1,
    "ties": 0,
@@ -347,7 +358,7 @@
   {
    "number": "9050B",
    "name": "Gear Heads",
-   "rank": 22,
+   "rank": 23,
    "wins": 1,
    "losses": 1,
    "ties": 0,
@@ -356,9 +367,38 @@
    "sp": 16
   },
   {
+   "number": "9821A",
+   "name": "Account Terminated",
+   "rank": 24,
+   "wins": 1,
+   "losses": 1,
+   "ties": 0,
+   "notes": [],
+   "ap": 6,
+   "sp": 59,
+   "skills": {
+    "driver": 8,
+    "prog": 0,
+    "dAtt": 1,
+    "pAtt": 0,
+    "rank": 15
+   }
+  },
+  {
+   "number": "5300B",
+   "name": "Wall-E 2.0",
+   "rank": 25,
+   "wins": 1,
+   "losses": 1,
+   "ties": 0,
+   "notes": [],
+   "ap": 6,
+   "sp": 14
+  },
+  {
    "number": "7458F",
    "name": "Arctic Knights",
-   "rank": 23,
+   "rank": 26,
    "wins": 1,
    "losses": 1,
    "ties": 0,
@@ -374,9 +414,27 @@
    }
   },
   {
+   "number": "5300E",
+   "name": "Shake n' Bake",
+   "rank": 27,
+   "wins": 1,
+   "losses": 1,
+   "ties": 0,
+   "notes": [],
+   "ap": 0,
+   "sp": 30,
+   "skills": {
+    "driver": 18,
+    "prog": 0,
+    "dAtt": 1,
+    "pAtt": 0,
+    "rank": 11
+   }
+  },
+  {
    "number": "56721A",
    "name": "Winging It",
-   "rank": 24,
+   "rank": 28,
    "wins": 1,
    "losses": 2,
    "ties": 0,
@@ -401,7 +459,7 @@
   {
    "number": "20973A",
    "name": "C4SCADE",
-   "rank": 25,
+   "rank": 29,
    "wins": 1,
    "losses": 2,
    "ties": 0,
@@ -410,20 +468,9 @@
    "sp": 67
   },
   {
-   "number": "5300D",
-   "name": "FerdaMen",
-   "rank": 26,
-   "wins": 1,
-   "losses": 2,
-   "ties": 0,
-   "notes": [],
-   "ap": 18,
-   "sp": 42
-  },
-  {
    "number": "57437A",
    "name": "Relentless",
-   "rank": 27,
+   "rank": 30,
    "wins": 1,
    "losses": 2,
    "ties": 0,
@@ -432,67 +479,9 @@
    "sp": 111
   },
   {
-   "number": "23811W",
-   "name": "Moon Knights",
-   "rank": 28,
-   "wins": 1,
-   "losses": 2,
-   "ties": 0,
-   "notes": [],
-   "ap": 12,
-   "sp": 94
-  },
-  {
-   "number": "9050C",
-   "name": "Gigabytes",
-   "rank": 29,
-   "wins": 1,
-   "losses": 2,
-   "ties": 0,
-   "notes": [],
-   "ap": 12,
-   "sp": 64,
-   "skills": {
-    "driver": 18,
-    "prog": 0,
-    "dAtt": 1,
-    "pAtt": 0,
-    "rank": 12
-   }
-  },
-  {
-   "number": "96671A",
-   "name": "The Ultronians",
-   "rank": 30,
-   "wins": 1,
-   "losses": 2,
-   "ties": 0,
-   "notes": [],
-   "ap": 12,
-   "sp": 49
-  },
-  {
-   "number": "9821A",
-   "name": "Account Terminated",
-   "rank": 31,
-   "wins": 1,
-   "losses": 2,
-   "ties": 0,
-   "notes": [],
-   "ap": 6,
-   "sp": 77,
-   "skills": {
-    "driver": 8,
-    "prog": 0,
-    "dAtt": 1,
-    "pAtt": 0,
-    "rank": 15
-   }
-  },
-  {
    "number": "5300A",
    "name": "Twinkle Toes",
-   "rank": 32,
+   "rank": 31,
    "wins": 1,
    "losses": 2,
    "ties": 0,
@@ -508,27 +497,9 @@
    }
   },
   {
-   "number": "5300E",
-   "name": "Shake n' Bake",
-   "rank": 33,
-   "wins": 1,
-   "losses": 2,
-   "ties": 0,
-   "notes": [],
-   "ap": 0,
-   "sp": 45,
-   "skills": {
-    "driver": 18,
-    "prog": 0,
-    "dAtt": 1,
-    "pAtt": 0,
-    "rank": 11
-   }
-  },
-  {
    "number": "58072J",
    "name": "The Jaxckson 2/5",
-   "rank": 34,
+   "rank": 32,
    "wins": 0,
    "losses": 2,
    "ties": 0,
@@ -539,9 +510,9 @@
   {
    "number": "56721K",
    "name": "RIDGE",
-   "rank": 35,
+   "rank": 33,
    "wins": 0,
-   "losses": 3,
+   "losses": 2,
    "ties": 0,
    "notes": [],
    "skills": {
@@ -551,41 +522,41 @@
     "pAtt": 3,
     "rank": 6
    },
-   "ap": 24,
-   "sp": 85
-  },
-  {
-   "number": "5300C",
-   "name": "Goose Bumps",
-   "rank": 36,
-   "wins": 0,
-   "losses": 3,
-   "ties": 0,
-   "notes": [],
-   "ap": 18,
-   "sp": 95
+   "ap": 12,
+   "sp": 55
   },
   {
    "number": "56721Z",
    "name": "4 Radioactive Earthworms of Doom",
-   "rank": 37,
+   "rank": 34,
    "wins": 0,
-   "losses": 3,
+   "losses": 2,
    "ties": 0,
    "notes": [],
-   "ap": 18,
-   "sp": 67
+   "ap": 12,
+   "sp": 53
+  },
+  {
+   "number": "5300C",
+   "name": "Goose Bumps",
+   "rank": 35,
+   "wins": 0,
+   "losses": 2,
+   "ties": 0,
+   "notes": [],
+   "ap": 6,
+   "sp": 65
   },
   {
    "number": "96671S",
    "name": "Swiss Cheese",
-   "rank": 38,
+   "rank": 36,
    "wins": 0,
-   "losses": 3,
+   "losses": 2,
    "ties": 0,
    "notes": [],
    "ap": 6,
-   "sp": 60,
+   "sp": 42,
    "skills": {
     "driver": 18,
     "prog": 8,
@@ -597,36 +568,18 @@
   {
    "number": "9821G",
    "name": "Short Circut",
-   "rank": 39,
+   "rank": 37,
    "wins": 0,
-   "losses": 3,
+   "losses": 2,
    "ties": 0,
    "notes": [],
    "ap": 6,
-   "sp": 40
-  },
-  {
-   "number": "9821B",
-   "name": "Blizzard",
-   "rank": 40,
-   "wins": 0,
-   "losses": 3,
-   "ties": 0,
-   "notes": [],
-   "skills": {
-    "driver": 0,
-    "prog": 0,
-    "dAtt": 0,
-    "pAtt": 1,
-    "rank": 23
-   },
-   "ap": 0,
-   "sp": 84
+   "sp": 22
   },
   {
    "number": "96671C",
    "name": "Celestial",
-   "rank": 41,
+   "rank": 38,
    "wins": 0,
    "losses": 2,
    "ties": 0,
@@ -642,11 +595,29 @@
    }
   },
   {
+   "number": "9050C",
+   "name": "Gigabytes",
+   "rank": 39,
+   "wins": 0,
+   "losses": 2,
+   "ties": 0,
+   "notes": [],
+   "ap": 0,
+   "sp": 46,
+   "skills": {
+    "driver": 18,
+    "prog": 0,
+    "dAtt": 1,
+    "pAtt": 0,
+    "rank": 12
+   }
+  },
+  {
    "number": "5300F",
    "name": "David and da Boyz",
-   "rank": 42,
+   "rank": 40,
    "wins": 0,
-   "losses": 3,
+   "losses": 2,
    "ties": 0,
    "notes": [
     {
@@ -657,7 +628,7 @@
     }
    ],
    "ap": 0,
-   "sp": 56,
+   "sp": 41,
    "skills": {
     "driver": 5,
     "prog": 0,
@@ -669,15 +640,44 @@
   {
    "number": "9821D",
    "name": "Dazed & Confused",
-   "rank": 43,
+   "rank": 41,
    "wins": 0,
-   "losses": 3,
+   "losses": 2,
    "ties": 0,
    "notes": [],
    "ap": 0,
-   "sp": 54
+   "sp": 36
+  },
+  {
+   "number": "9821B",
+   "name": "Blizzard",
+   "rank": 42,
+   "wins": 0,
+   "losses": 2,
+   "ties": 0,
+   "notes": [],
+   "skills": {
+    "driver": 0,
+    "prog": 0,
+    "dAtt": 0,
+    "pAtt": 1,
+    "rank": 23
+   },
+   "ap": 0,
+   "sp": 36
+  },
+  {
+   "number": "96671A",
+   "name": "The Ultronians",
+   "rank": 43,
+   "wins": 0,
+   "losses": 2,
+   "ties": 0,
+   "notes": [],
+   "ap": 0,
+   "sp": 34
   }
  ],
  "standingsUrl": "https://robotstatistics.com/event/ranking/65056",
- "updatedAt": "2026-12-12T19:03:45+00:00"
+ "updatedAt": "2026-12-12T19:17:25+00:00"
 }
