@@ -526,6 +526,49 @@
         .x-aiL .x-ais{flex-shrink:0}
         .x-aiL .x-br{flex-shrink:0}
       }
+
+      /* ===== Phone tuning (<=640px) ===== */
+      @media (max-width:640px){
+        /* compact header on every tab */
+        #evSub{display:none}
+        .main{row-gap:0 !important;gap:0 !important}
+        .x-top{margin-bottom:6px}
+        #evLive{font-size:.75rem;margin:2px 0 0}
+        .x-evrow{margin-bottom:10px}
+        .x-evrow select.x-input{min-height:40px !important;padding-block:6px;font-size:15px}
+        /* Next match: fill the empty space with our match list (scrolls on its own) */
+        body[data-view="next"] #m-h{display:block !important;margin:12px 0 4px !important}
+        body[data-view="next"] #strip{display:flex !important;flex-direction:column;flex:1 1 0 !important;min-height:150px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;gap:8px;margin:0;padding:0 0 4px;scroll-snap-type:none}
+        body[data-view="next"] #strip .x-match{width:auto;flex:none;border:1px solid transparent;padding:10px}
+        body[data-view="next"] #strip .x-match.is-next{border-color:var(--fill-primary);box-shadow:none}
+        /* Notes: tighter tools */
+        #teamJump,#count{display:none !important}
+        .x-tools{gap:8px;margin-bottom:8px}
+        .x-tools .x-finders{grid-template-columns:1fr !important;display:grid}
+        .x-tools .x-input{min-height:42px}
+        .x-sortrow{grid-template-columns:1fr 1fr !important;gap:8px}
+        #agentStatus{font-size:11px;line-height:1.35;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        #t-h{display:none}
+        .x-card__sum{padding:10px 12px !important;min-height:0 !important}
+        .x-card__body .x-tog{min-height:40px;padding:6px 12px;font-size:14px}
+        /* AI: tighter summary, shorter bracket */
+        #ai-h{display:none}
+        .x-ais{grid-template-columns:minmax(0,.8fr) minmax(0,2fr) !important;gap:8px}
+        .x-ais__box{padding:10px 12px}
+        .x-ais__box b{font-size:1.6rem}
+        .x-ais__picks div{display:grid !important;grid-template-columns:1fr !important;gap:4px}
+        .x-ais__picks button{min-height:32px;padding:4px 8px}
+        .x-br{padding:12px;gap:8px}
+        .x-br__h p{display:none}
+        .x-br__stats .x-mb__box{padding:10px}
+        .x-br__stats .x-mb__box b{font-size:1.5rem}
+        .x-br__col{flex:0 0 132px}
+        .x-br__s{padding:6px 8px;font-size:12.5px}
+        .x-br__t th:nth-child(2),.x-br__t td:nth-child(2){display:none}
+        .x-br__t td,.x-br__t th{padding:7px 5px}
+        .x-br__ch span{width:36px}
+        .x-aic{padding:12px}
+      }
     </style>
   </head>
   <body>
@@ -1176,7 +1219,7 @@
       });
       strip.appendChild(card);
     });
-    if (nx > 0) { strip.scrollLeft = strip.children[nx].offsetLeft - strip.children[0].offsetLeft; strip.scrollTop = strip.children[nx].offsetTop - strip.children[0].offsetTop; }
+    stripToNext();
     refreshDots();
   }
   function refreshDots() {
@@ -1187,12 +1230,21 @@
   }
 
   // ---------- views ----------
+  function stripToNext() {
+    requestAnimationFrame(function () {
+      var nx = nextMatchIndex(), el = strip.children[nx >= 0 ? nx : strip.children.length - 1];
+      if (!el || !strip.offsetParent) return;
+      var sr = strip.getBoundingClientRect(), er = el.getBoundingClientRect();
+      if (strip.scrollHeight > strip.clientHeight + 4) strip.scrollTop += er.top - sr.top - 4;
+      if (strip.scrollWidth > strip.clientWidth + 4) strip.scrollLeft += er.left - sr.left;
+    });
+  }
   function setView(v) {
     if (document.body.dataset.view && document.body.dataset.view !== v) window.scrollTo(0, 0);
     document.body.dataset.view = v;
     [].forEach.call($("views").querySelectorAll("button"), function (x) { x.setAttribute("aria-selected", x.dataset.view === v ? "true" : "false"); });
     if (!loaded || !ev()) return;
-    try { if (v === "ai") renderAIBoard(); if (v === "next") renderHero(); if (v === "notes") ensureDetail(); } catch (e) { console.error(e); }
+    try { if (v === "ai") renderAIBoard(); if (v === "next") { renderHero(); stripToNext(); } if (v === "notes") ensureDetail(); } catch (e) { console.error(e); }
   }
   // ---------- next match hero ----------
   var heroTarget = null;
