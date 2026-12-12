@@ -168,6 +168,24 @@
       .x-hero__field{font-size:13px;font-weight:600}
       .x-hero__time{font-size:12px;color:var(--text-secondary)}
       .x-hero--done{display:block;padding:20px;text-align:center;color:var(--text-secondary)}
+      /* phone-first layout */
+      @media (max-width: 640px){
+        .x-views{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;border-radius:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--fill-primary-on) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--stroke-primary)}
+        .x-views button{min-height:48px;font-size:15px;font-weight:600}
+        .page{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important}
+        .x-sortrow{display:grid !important;grid-template-columns:1fr 1fr auto;align-items:center}
+        .x-sortsel{max-width:none !important;width:100%;min-height:44px;font-size:16px}
+        .x-area,.x-input,textarea,input,select{font-size:16px}
+        .x-tog{min-height:44px;padding:8px 14px;font-size:15px}
+        .x-card__sum{min-height:60px;padding-block:12px}
+        .x-of{grid-template-columns:1fr 1fr;padding:10px}
+        .x-of__q{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;min-width:0}
+        .x-of__q small{display:inline}
+        .x-of__t{min-height:40px;min-width:64px;font-size:15px}
+        .x-prevbox .x-btn{width:100%;white-space:normal;min-height:44px}
+        .x-top h1{font-size:clamp(1.15rem,5.4vw,1.5rem)}
+        .x-evrow select.x-input{min-height:44px}
+      }
       @media (max-width:420px){.x-hero__side{grid-template-columns:1fr;padding:8px;gap:6px}.x-sq{aspect-ratio:auto;min-height:52px}.x-hero__cd{font-size:24px}.x-hero__mid{min-width:84px;padding:8px 4px}}
       .x-aiboard{display:grid;gap:10px}
       .x-airow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px;border-radius:16px;background:var(--fill-tertiary);border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
@@ -780,6 +798,7 @@
 
   // ---------- views ----------
   function setView(v) {
+    if (document.body.dataset.view && document.body.dataset.view !== v) window.scrollTo(0, 0);
     document.body.dataset.view = v;
     [].forEach.call($("views").querySelectorAll("button"), function (x) { x.setAttribute("aria-selected", x.dataset.view === v ? "true" : "false"); });
     if (!loaded || !ev()) return;
