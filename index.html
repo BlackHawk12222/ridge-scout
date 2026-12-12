@@ -435,6 +435,97 @@
       }
       @media (min-width:1400px){.x-teams{grid-template-columns:repeat(3,minmax(0,1fr))}}
       @media (max-width:999px){#matchSec{display:flex;flex-direction:column}.x-lbl-next{order:1}#hero{order:2}.x-lbl-up{order:3}#upNext{order:4}.x-lbl-st{order:5}#dash{order:6}#onField{order:7}#m-h{order:8}#strip{order:9}}
+
+      /* ===== Bracket prediction ===== */
+      .x-br{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--fill-tertiary);border:1px solid var(--stroke-primary)}
+      .x-br .x-label{margin:6px 0 0}
+      .x-br__h h3{margin:0;font-size:1.05rem}
+      .x-br__h p{margin:2px 0 0}
+      .x-br__stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .x-br__stats .x-mb__box{background:var(--fill-primary-on)}
+      .x-br__stats .x-mb__box.is-us{box-shadow:inset 0 0 0 1.5px var(--fill-primary)}
+      .x-br__stats small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .x-br__b{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
+      .x-br__col{flex:0 0 150px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+      .x-br__ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+      .x-br__s span{line-height:1.25}
+      .x-br__col .x-label{margin:0}
+      .x-br__m{border-radius:12px;background:var(--fill-primary-on);border:1px solid var(--stroke-primary);overflow:hidden}
+      .x-br__s{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;font-size:13px}
+      .x-br__s+.x-br__s{border-top:1px solid var(--stroke-primary)}
+      .x-br__s span{display:grid;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .x-br__s small{font-size:10.5px;font-weight:500;color:var(--text-secondary)}
+      .x-br__s b{font-variant-numeric:tabular-nums;font-size:14px}
+      .x-br__s.is-win b{color:#30a46c}.x-br__s.is-lose{opacity:.45}
+      .x-br__s.is-us span{color:#5b7cf0}
+      .x-br__champ .x-br__m{border-color:#30a46c}
+      .x-br__tw{overflow-x:auto}
+      .x-br__t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+      .x-br__t th{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);text-align:right;padding:6px 8px;white-space:nowrap}
+      .x-br__t th:first-child,.x-br__t td:first-child{text-align:left}
+      .x-br__t td{padding:8px;text-align:right;border-top:1px solid var(--stroke-primary);white-space:nowrap}
+      .x-br__t td b{font-weight:600}.x-br__t td small{margin-left:6px;color:var(--text-secondary)}
+      .x-br__t tr.is-us td{background:color-mix(in srgb,#3e63dd 14%,transparent)}
+      .x-br__t tr.is-out td{opacity:.45}
+      .x-br__ch{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+      .x-br__ch span{width:60px;height:6px;border-radius:3px;background:var(--fill-tertiary);overflow:hidden}
+      .x-br__ch i{display:block;height:100%;background:linear-gradient(90deg,#3e63dd,#30a46c)}
+      @media (min-width:700px){.x-br__stats{grid-template-columns:repeat(4,minmax(0,1fr))}.x-br__col{flex:1 0 190px}}
+      @media (min-width:1000px){.x-br{padding:18px}.x-br__b{overflow:visible}.x-br__col{flex:1 1 0;min-width:0}}
+
+      /* ===== Laptop app shell: page fixed, panes scroll ===== */
+      .x-aiL,.x-aiR,.x-nlist{display:contents}
+      .x-ndet{display:none}
+      @media (min-width:1000px) and (min-height:600px){
+        html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+        .page{box-sizing:border-box;height:100dvh;display:flex;flex-direction:column;padding-bottom:16px !important}
+        .main{flex:1;min-height:0;width:100%;grid-template-rows:auto auto minmax(0,1fr)}
+        .main>section{align-self:stretch;min-height:0;height:100%}
+        .x-views{position:static !important;margin:12px 0 16px}
+        .x-pane-scroll,.x-aiL,.x-aiR,.x-nlist,.x-ndet,.x-colL,.x-strip{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--stroke-primary) transparent}
+        /* Next match */
+        #matchSec:not([hidden]){height:100%;align-items:stretch}
+        .x-colL{padding-right:4px}
+        .x-colR{position:static !important;min-height:0}
+        .x-strip{flex:1;min-height:0;max-height:none !important}
+        /* Notes: list + detail */
+        #teamSec{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:20px}
+        body:not([data-view="notes"]) #teamSec{display:none}
+        #teamSec>.x-tools{grid-column:1/-1;margin-bottom:12px}
+        #teamSec>#agentStatus{grid-column:1/-1}
+        .x-nlist{display:block;grid-column:1;grid-row:3;min-height:0;padding-right:4px}
+        .x-nlist .x-teams{grid-template-columns:1fr !important;gap:6px}
+        .x-nlist .x-card__body{display:none !important}
+        .x-nlist .x-card__sum{min-height:0;padding:10px 12px}
+        .x-nlist .x-card__tags:empty{display:none}
+        .x-nlist .x-card:has(>.x-card__sum[aria-expanded="true"]){border-color:var(--fill-primary);background:color-mix(in srgb,var(--fill-primary) 7%,var(--fill-tertiary))}
+        .x-nlist #addForm{position:sticky;bottom:0;padding-top:8px;background:var(--fill-primary-on)}
+        .x-ndet{display:block;grid-column:2;grid-row:3;min-height:0;border-radius:20px;background:var(--fill-tertiary);border:1px solid var(--stroke-primary);padding:0 22px 22px}
+        .x-ndet:empty::before{content:"Pick a team to see its notes.";display:block;padding:40px 0;color:var(--text-secondary);text-align:center}
+        .x-ndet__h{position:sticky;top:0;z-index:2;padding:18px 0 12px;margin-bottom:6px;background:var(--fill-tertiary);border-bottom:1px solid var(--stroke-primary);display:grid;gap:10px}
+        .x-ndet__id{display:flex;align-items:center;gap:12px}
+        .x-ndet__id>div:nth-child(2){flex:1;min-width:0}
+        .x-ndet__id h2{margin:0;font-size:1.6rem;line-height:1.1}
+        .x-ndet__id p{margin:2px 0 0;color:var(--text-secondary)}
+        .x-ndet__pts{text-align:right}.x-ndet__pts b{display:block;font-size:1.8rem;line-height:1;font-variant-numeric:tabular-nums}.x-ndet__pts small{color:var(--text-secondary);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
+        .x-ndet .x-card__body{padding:8px 0 0 !important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+        .x-ndet .x-card__body>*{min-width:0}
+        .x-ndet .x-card__body>*:last-child,.x-ndet .x-card__body>.x-wide{grid-column:1/-1}
+        /* AI analysis: bracket left, teams right */
+        #aiSec:not([hidden]){display:flex;flex-direction:column}
+        #aiSec>.x-label{margin:0 0 10px}
+        .x-aiboard{flex:1;min-height:0;display:grid !important;grid-template-columns:minmax(0,1fr) minmax(300px,330px);gap:20px}
+        .x-aiL>*,.x-aiR>*{flex-shrink:0}
+        .x-aiL .x-br__s{font-size:12px;padding:6px 8px;gap:4px}
+        .x-aiL .x-br__s b{font-size:12.5px}
+        .x-aiL,.x-aiR{display:flex;flex-direction:column;gap:12px;min-height:0;padding-right:4px}
+        .x-aiR .x-aif{position:sticky;top:0;z-index:2;background:var(--fill-primary-on);padding-bottom:8px;margin:0}
+        .x-aiR .x-aig{grid-template-columns:1fr !important;gap:8px}
+        .x-aiL .x-br__b{overflow-x:auto;gap:8px}
+        .x-aiL .x-br__col{flex:1 1 0;min-width:118px}
+        .x-aiL .x-ais{flex-shrink:0}
+        .x-aiL .x-br{flex-shrink:0}
+      }
     </style>
   </head>
   <body>
@@ -509,12 +600,15 @@
             </div>
           </div>
           <p class="x-agent-meta" id="agentStatus" hidden></p>
+<div class="x-nlist" id="nList">
           <div class="x-teams" id="teams"></div>
           <p class="x-empty" id="empty" hidden>No teams match that filter.</p>
           <form class="x-row" id="addForm" style="margin-top:12px" autocomplete="off">
             <input class="x-input" id="addInput" data-gate placeholder="Add team, e.g. 1234A" aria-label="Add team number" autocapitalize="characters" />
             <button class="x-btn" type="submit">Add team</button>
           </form>
+          </div>
+          <div class="x-ndet" id="noteDetail" aria-live="polite"></div>
         </section>
       </main>
     </div>
@@ -1098,7 +1192,7 @@
     document.body.dataset.view = v;
     [].forEach.call($("views").querySelectorAll("button"), function (x) { x.setAttribute("aria-selected", x.dataset.view === v ? "true" : "false"); });
     if (!loaded || !ev()) return;
-    try { if (v === "ai") renderAIBoard(); if (v === "next") renderHero(); } catch (e) { console.error(e); }
+    try { if (v === "ai") renderAIBoard(); if (v === "next") renderHero(); if (v === "notes") ensureDetail(); } catch (e) { console.error(e); }
   }
   // ---------- next match hero ----------
   var heroTarget = null;
@@ -1423,6 +1517,110 @@
     el.textContent = h ? h + "h " + ("0" + mn).slice(-2) + "m" : mn + ":" + ("0" + sc).slice(-2);
   }
   // ---------- AI board ----------
+  // ---------- bracket prediction (elims) ----------
+  var ROUND_NAME = { 6: "Round of 16", 3: "Quarterfinals", 4: "Semifinals", 5: "Final" };
+  function elimModel() {
+    var L = curLive(); if (!L) return null;
+    var em = L.matches.filter(function (x) { return [3, 4, 5, 6].indexOf(+x.round) > -1 && (x.red || []).length && (x.blue || []).length; });
+    var order = em.some(function (x) { return +x.round === 6; }) ? [6, 3, 4, 5] : em.some(function (x) { return +x.round === 3; }) ? [3, 4, 5] : null;
+    if (!order) return null;
+    var base = fieldAvg(), scale = Math.max(8, base * 0.9), AL = {};
+    function key(t) { return t.slice().sort().join("+"); }
+    function addAl(t, seed) {
+      var k = key(t); if (AL[k]) { if (seed && !AL[k].seed) AL[k].seed = seed; return k; }
+      var S = 0; t.forEach(function (n) { S += estPts(teamRec(n), base).pts; });
+      AL[k] = { k: k, teams: t.slice(), S: S, seed: seed || null, reach: [] }; return k;
+    }
+    function pBeat(a, b) { return 1 / (1 + Math.exp(-(AL[a].S - AL[b].S) / scale)); }
+    function done(x) { return x && x.started && (+x.rs || +x.bs) && +x.rs !== +x.bs; }
+    var first = em.filter(function (x) { return +x.round === order[0]; }).sort(function (a, b) { return a.instance - b.instance; });
+    var nFirst = first.length, stages = [], slots = [];
+    first.forEach(function (x, i) {
+      var inst = x.instance || i + 1, rs = order[0] === 6 && nFirst === 8 ? inst : null;
+      var a = {}, b = {}; a[addAl(x.red, rs)] = 1; b[addAl(x.blue, rs ? 17 - inst : null)] = 1;
+      slots.push([a, b, x]);
+    });
+    for (var r = 0; r < order.length; r++) {
+      var rd = order[r], act = em.filter(function (x) { return +x.round === rd; });
+      if (r > 0) {
+        var prev = stages[r - 1].matches, ns = [];
+        for (var j = 0; j + 1 < prev.length; j += 2) {
+          var x = act.find(function (y) { return (y.instance || 0) === j / 2 + 1; }) || null;
+          if (x) { addAl(x.red); addAl(x.blue); }
+          ns.push([prev[j].win, prev[j + 1].win, x]);
+        }
+        slots = ns;
+      }
+      if (!slots.length) break;
+      var ms = slots.map(function (sl, i) {
+        var a = sl[0], b = sl[1], x = sl[2], win = {};
+        Object.keys(a).forEach(function (k) { AL[k].reach[r] = (AL[k].reach[r] || 0) + a[k]; });
+        Object.keys(b).forEach(function (k) { AL[k].reach[r] = (AL[k].reach[r] || 0) + b[k]; });
+        if (done(x)) { var w = key(+x.rs > +x.bs ? x.red : x.blue); win[w] = 1; }
+        else Object.keys(a).forEach(function (ka) { Object.keys(b).forEach(function (kb) {
+          if (ka === kb) return; var pp = a[ka] * b[kb], q = pBeat(ka, kb);
+          win[ka] = (win[ka] || 0) + pp * q; win[kb] = (win[kb] || 0) + pp * (1 - q);
+        }); });
+        return { inst: i + 1, a: a, b: b, x: x, win: win, done: done(x) };
+      });
+      stages.push({ round: rd, name: ROUND_NAME[rd], matches: ms });
+    }
+    var last = stages[stages.length - 1];
+    var champ = last && last.matches.length === 1 ? last.matches[0].win : {};
+    Object.keys(AL).forEach(function (k) { AL[k].champ = champ[k] || 0; });
+    // upset / scoring stats from played elims
+    var played = em.filter(done), up = 0, tot = 0, big = null;
+    played.forEach(function (x) {
+      var kr = key(x.red), kb = key(x.blue); tot += (+x.rs) + (+x.bs);
+      var fav = AL[kr].S >= AL[kb].S ? "red" : "blue", won = +x.rs > +x.bs ? "red" : "blue";
+      if (fav !== won) up++;
+      var mg = Math.abs(x.rs - x.bs); if (!big || mg > big.mg) big = { mg: mg, x: x };
+    });
+    return { stages: stages, AL: AL, scale: scale, pBeat: pBeat, played: played.length, upsets: up, avg: played.length ? Math.round(tot / played.length / 2) : null, big: big, nStages: stages.length };
+  }
+  function alName(al) { return (al.seed ? "A" + al.seed + " · " : "") + al.teams.join(" + "); }
+  function pctTxt(p) { return p >= 0.995 ? "100%" : p > 0 && p < 0.01 ? "<1%" : Math.round(p * 100) + "%"; }
+  function renderBracket(box) {
+    var E = elimModel(); if (!E) return;
+    var AL = E.AL, keys = Object.keys(AL);
+    var ours = keys.find(function (k) { return AL[k].teams.indexOf(US) > -1; });
+    var sorted = keys.slice().sort(function (a, b) { return AL[b].champ - AL[a].champ || AL[b].S - AL[a].S; });
+    var top = AL[sorted[0]];
+    var wrap = document.createElement("section"); wrap.className = "x-br";
+    var head = '<div class="x-br__h"><h3>Bracket prediction</h3><p class="x-agent-meta">Win chances from each alliance\'s estimated points (quals scoring, skills and our tags). Recalculates after every match. ' + E.played + " elim match" + (E.played === 1 ? "" : "es") + " played.</p></div>";
+    var o = ours ? AL[ours] : null, n = E.nStages;
+    function reachTo(al, r) { return r < n ? (al.reach[r] || 0) : al.champ; }
+    var stat = '<div class="x-br__stats">' +
+      (o ? '<div class="x-mb__box is-us"><span>Our title odds</span><b>' + pctTxt(o.champ) + "</b><small>" + esc(o.teams.join(" + ")) + "</small></div>" +
+        '<div class="x-mb__box"><span>' + (n >= 3 ? "Reach semis" : "Reach final") + "</span><b>" + pctTxt(reachTo(o, n - 2)) + "</b><small>" + (n >= 2 ? "Reach final " + pctTxt(reachTo(o, n - 1)) : "") + "</small></div>" : "") +
+      '<div class="x-mb__box"><span>Favorite</span><b>' + pctTxt(top.champ) + "</b><small>" + esc(alName(top)) + "</small></div>" +
+      '<div class="x-mb__box"><span>Upsets</span><b>' + E.upsets + "/" + E.played + "</b><small>" + (E.avg !== null ? "avg " + E.avg + " pts/alliance" : "No elims yet") + (E.big ? " · biggest win +" + E.big.mg : "") + "</small></div></div>";
+    // odds table
+    var cols = E.stages.map(function (st, i) { return i === 0 ? null : st.name.replace("Quarterfinals", "QF").replace("Semifinals", "SF").replace("Round of 16", "R16"); }).filter(Boolean);
+    var tbl = '<div class="x-br__tw"><table class="x-br__t"><thead><tr><th>Alliance</th><th>Est. pts</th>' + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "<th>Champ</th></tr></thead><tbody>" +
+      sorted.map(function (k) {
+        var al = AL[k], out = (al.reach[n - 1] || 0) === 0 && al.champ === 0 && E.stages[0].matches.some(function (m) { return m.done && (m.a[k] || m.b[k]) && !m.win[k]; });
+        var cells = []; for (var i = 1; i < n; i++) cells.push("<td>" + pctTxt(al.reach[i] || 0) + "</td>");
+        return '<tr class="' + (k === ours ? "is-us" : "") + (out ? " is-out" : "") + '"><td><b>' + esc(al.teams.join(" + ")) + "</b>" + (al.seed ? "<small>A" + al.seed + "</small>" : "") + "</td><td>" + Math.round(al.S) + "</td>" + cells.join("") +
+          '<td class="x-br__ch"><span><i style="width:' + Math.round(al.champ * 100) + '%"></i></span>' + pctTxt(al.champ) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    // bracket columns
+    function side(dist, m, isRed) {
+      var ks = Object.keys(dist).sort(function (a, b) { return dist[b] - dist[a]; }), k = ks[0];
+      if (!k) return '<div class="x-br__s">TBD</div>';
+      var al = AL[k], certain = dist[k] > 0.999, x = m.x, sc = m.done ? (isRed ? x.rs : x.bs) : null;
+      var wp = m.done ? null : (m.win[k] || 0) / (dist[k] || 1);
+      var won = m.done && m.win[k];
+      return '<div class="x-br__s' + (k === ours ? " is-us" : "") + (won ? " is-win" : m.done ? " is-lose" : "") + '"><span>' + al.teams.map(esc).join("<br>") + (certain ? "" : '<small>' + pctTxt(dist[k]) + " to get here</small>") + "</span><b>" + (sc !== null ? sc : pctTxt(certain ? wp : (m.win[k] || 0) / dist[k])) + "</b></div>";
+    }
+    var br = '<div class="x-br__b">' + E.stages.map(function (st) {
+      return '<div class="x-br__col"><p class="x-label">' + esc(st.name) + '</p><div class="x-br__ms">' + st.matches.map(function (m) {
+        return '<div class="x-br__m' + (m.done ? " is-done" : "") + '">' + side(m.a, m, true) + side(m.b, m, false) + "</div>";
+      }).join("") + "</div></div>";
+    }).join("") + '<div class="x-br__col x-br__champ"><p class="x-label">Champion</p><div class="x-br__ms"><div class="x-br__m"><div class="x-br__s is-win"><span>' + top.teams.map(esc).join("<br>") + "<small>most likely</small></span><b>" + pctTxt(top.champ) + "</b></div></div></div></div></div>";
+    wrap.innerHTML = head + stat + '<p class="x-label">Path to the title</p>' + br + '<p class="x-label">Title odds by alliance</p>' + tbl;
+    box.append(wrap);
+  }
   var aiFilter = "all";
   function aiTier(a) {
     if (!a) return ["New", "new"];
@@ -1445,8 +1643,13 @@
     return set;
   }
   function renderAIBoard() {
-    var box = $("aiBoard"); if (!box || !loaded) return;
-    box.replaceChildren();
+    var box0 = $("aiBoard"); if (!box0 || !loaded) return;
+    var keepL = box0.querySelector(".x-aiL"), keepR = box0.querySelector(".x-aiR");
+    var sL = keepL ? keepL.scrollTop : 0, sR = keepR ? keepR.scrollTop : 0, sBr = box0.querySelector(".x-br__b"), sBx = sBr ? sBr.scrollLeft : 0;
+    var colL = document.createElement("div"); colL.className = "x-aiL";
+    var colR = document.createElement("div"); colR.className = "x-aiR";
+    box0.replaceChildren(colL, colR);
+    var box = colL;
     var nums = ORDER.slice().sort(function (a, b) { return ((AI[b] || {}).opr ?? -1e9) - ((AI[a] || {}).opr ?? -1e9) || cmpNum(a, b); });
     var rated = nums.filter(function (n) { return AI[n]; });
     var max = rated.length ? Math.max.apply(null, rated.map(function (n) { return Math.max(1, AI[n].opr); })) : 1;
@@ -1459,6 +1662,7 @@
       '<div class="x-ais__box x-ais__picks"><span>Top picks</span><div>' + (picks.length ? picks.map(function (n, i) { return '<button type="button" data-n="' + esc(n) + '"><i>' + (i + 1) + "</i>" + esc(n) + "</button>"; }).join("") : "<small>After first matches</small>") + "</div></div>";
     [].forEach.call(sum.querySelectorAll("button[data-n]"), function (b) { b.addEventListener("click", function () { jumpTo(b.dataset.n, false); }); });
     box.append(sum);
+    try { renderBracket(box); } catch (e) { console.error(e); }
     // filters
     var f = document.createElement("div"); f.className = "x-aif"; f.setAttribute("role", "tablist");
     [["all", "All teams"], ["top", "Top 10"], ["ours", "In our matches"]].forEach(function (o) {
@@ -1466,7 +1670,7 @@
       b.addEventListener("click", function () { aiFilter = o[0]; renderAIBoard(); });
       f.append(b);
     });
-    box.append(f);
+    box = colR; box.append(f);
     var ours = ourTeamsSet();
     var show = nums.filter(function (n, i) { return aiFilter === "top" ? AI[n] && AI[n].oprRank <= 10 : aiFilter === "ours" ? ours[n] || n === US : true; });
     var grid = document.createElement("div"); grid.className = "x-aig";
@@ -1493,6 +1697,7 @@
     });
     if (!show.length) { var e = document.createElement("p"); e.className = "x-mb__note"; e.textContent = "Nothing here yet."; grid.append(e); }
     box.append(grid);
+    colL.scrollTop = sL; colR.scrollTop = sR; var nb = colL.querySelector(".x-br__b"); if (nb) nb.scrollLeft = sBx;
   }
   // ---------- team cards ----------
   var list = $("teams");
@@ -1748,7 +1953,8 @@
     body.appendChild(fgrp);
 
     sum.addEventListener("click", function () {
-      var opening = body.hidden; setOpen(num, opening);
+      var opening = body.hidden || WIDE.matches; setOpen(num, opening);
+      if (WIDE.matches) return;
       if (opening) { var r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) el.scrollIntoView({ block: "start" }); }
     });
     el.appendChild(sum);
@@ -1774,13 +1980,42 @@
       '<span class="x-card__meta x-nc__row">' + (needsUpdate(num) ? '<span class="x-prev" title="Has notes from an earlier event. The robot may have changed.">' + esc(prevNotes(num).name) + " notes · update</span>" : "") + (chips.join("") || '<span class="x-aic__chip">' + (isFrosty(ev()) ? "No verified result yet" : "Not in our matches") + "</span>") + "</span>" +
       '<span class="x-card__tags">' + tags + "</span>";
   }
+  var WIDE = matchMedia("(min-width:1000px) and (min-height:600px)");
+  function paneHead(num) {
+    var c = cards[num], a = agentTeam(num), rec = teamRec(num), t = T(num), ai = AI[num];
+    var h = document.createElement("div"); h.className = "x-ndet__h";
+    var meta = c.sum.querySelector(".x-card__meta");
+    h.innerHTML = '<div class="x-ndet__id"><span class="x-aic__rk">' + (rec.rank || "–") + '</span><div><h2>' + esc(num) + (num === US ? " · us" : "") + (t.pick ? ' <span class="x-nc__pick">Pick</span>' : "") + "</h2><p>" + esc((a && a.name) || rec.name || "") + "</p></div>" +
+      (ai ? '<div class="x-ndet__pts"><b>' + Math.max(0, Math.round(ai.opr)) + "</b><small>est. pts</small></div>" : "") + "</div>" +
+      '<div class="x-card__meta x-nc__row">' + (meta ? meta.innerHTML : "") + "</div>";
+    return h;
+  }
   function setOpen(num, open) {
     var c = cards[num];
-    if (open) Object.keys(cards).forEach(function (k) { if (k !== num && !cards[k].body.hidden) { cards[k].body.hidden = true; cards[k].sum.setAttribute("aria-expanded", "false"); } });
-    c.body.hidden = !open;
-    c.sum.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) grow(c.area);
+    Object.keys(cards).forEach(function (k) {
+      var o = cards[k];
+      if ((open && k !== num) || (!open && k === num)) {
+        if (!o.body.hidden) { o.body.hidden = true; o.sum.setAttribute("aria-expanded", "false"); }
+        if (o.body.parentNode !== o.el) o.el.appendChild(o.body);
+      }
+    });
+    if (!open) { if (WIDE.matches && $("noteDetail").contains(c.body)) $("noteDetail").replaceChildren(); return; }
+    c.body.hidden = false;
+    c.sum.setAttribute("aria-expanded", "true");
+    if (WIDE.matches) { var pane = $("noteDetail"); pane.replaceChildren(paneHead(num), c.body); pane.scrollTop = 0; }
+    else if (c.body.parentNode !== c.el) c.el.appendChild(c.body);
+    grow(c.area);
   }
+  function openNum() { return Object.keys(cards).find(function (k) { return !cards[k].body.hidden; }); }
+  function ensureDetail() {
+    if (!WIDE.matches || document.body.dataset.view !== "notes") return;
+    var o = openNum();
+    if (o) { setOpen(o, true); return; }
+    var first = Array.from(list.children).find(function (c) { return !c.hidden; });
+    if (first) setOpen(first.id.slice(5), true);
+    else $("noteDetail").replaceChildren();
+  }
+  WIDE.addEventListener("change", function () { var o = openNum(); if (o) setOpen(o, true); ensureDetail(); });
   function changed(num, typing) {
     paintSum(num); paintAI(num);
     refreshDots();
@@ -1791,7 +2026,7 @@
   function refreshCard(num) {
     var old = cards[num];
     if (!old) return;
-    if (old.el.contains(document.activeElement)) { paintSum(num); return; }
+    if (old.el.contains(document.activeElement) || old.body.contains(document.activeElement)) { paintSum(num); return; }
     var open = !old.body.hidden;
     var el = buildCard(num);
     old.el.parentNode.replaceChild(el, old.el);
@@ -1856,6 +2091,7 @@
       select.append(option);
     });
     select.disabled = !shown;
+    setTimeout(ensureDetail, 0);
     $("empty").hidden = shown > 0;
     $("empty").textContent = !ORDER.length ? "No teams yet." : showMode === "todo" ? "Every team has notes here. Nice." : showMode === "old" ? "No teams left to update." : "No teams match that filter.";
     $("count").textContent = shown + (shown === ORDER.length ? " teams" : " of " + ORDER.length);
@@ -1866,7 +2102,7 @@
     if (cards[num].el.hidden) { query = ""; search.value = ""; applyFilter(); }
     setOpen(num, true);
     var el = cards[num].el;
-    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: WIDE.matches ? "nearest" : "start" });
     el.classList.add("is-flash");
     setTimeout(function () { el.classList.remove("is-flash"); }, 1200);
     if (owner && focusQuick) setTimeout(function () { try { cards[num].qin.focus({ preventScroll: true }); } catch (e) {} }, 350);
