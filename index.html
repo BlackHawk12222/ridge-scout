@@ -1729,7 +1729,7 @@
   }
   // ---------- AI prediction market: 200 tiny neural-net bots ----------
   var MKT_N = 200, MKT_H = 4, MKT_F = ["Scoring", "Record", "Skills", "Margins", "Elim boost"];
-  var MKT_PRIOR = [1.0, 0.8, 0.3, 0.5, 0.0], mktKey = "", mktVal = null;
+  var MKT_EP = 5, MKT_PRIOR = [1.0, 0.8, 0.3, 0.5, 0.0], mktKey = "", mktVal = null;
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function gauss(R) { var u = R() || 1e-9, v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   function mktOrder(x) { var r = +x.round, o = { 2: 0, 6: 1, 3: 2, 4: 3, 5: 4 }[r]; return (o == null ? 9 : o) * 1e4 + (+x.instance || 0) * 100 + (+x.n || 0); }
@@ -1769,7 +1769,7 @@
     if (key === mktKey) return mktVal;
     var ms = L.matches.filter(function (x) { return (x.red || []).length && (x.blue || []).length; }).slice().sort(function (a, b) { return mktOrder(a) - mktOrder(b); });
     var R = rng(56721), bots = []; for (var i = 0; i < MKT_N; i++) bots.push(newBot(R, i));
-    var TS = {}, lg = { pts: 0, g: 0 }, respawns = 0, gen = 0, hist = [], brier = 0, correct = 0, settled = 0;
+    var TS = {}, lg = { pts: 0, g: 0 }, respawns = 0, gen = 0, hist = [], brier = 0, correct = 0, settled = 0, passes = [];
     function st(n) { return TS[n] || (TS[n] = { g: 0, pts: 0, w: 0, mg: 0 }); }
     function feats(x) {
       var prior = lg.g ? lg.pts / lg.g : 15, scale = Math.max(8, prior * 0.9);
@@ -1795,6 +1795,12 @@
     }
     function done(x) { return x.started && (+x.rs || +x.bs); }
     var open = [];
+    // Training: replay the tournament MKT_EP times. Each pass starts from zero knowledge
+    // (running stats + banks reset) so every bet only sees what was known before that match;
+    // only the learned weights carry over. Pass 1 is the honest blind score.
+    for (var ep = 0; ep < MKT_EP; ep++) {
+    TS = {}; lg = { pts: 0, g: 0 }; hist = []; brier = 0; correct = 0; settled = 0; open = [];
+    bots.forEach(function (b) { b.bank = 1000; b.bets = 0; b.won = 0; b.staked = 0; b.profit = 0; });
     ms.forEach(function (x) {
       if (!done(x)) { if (open.length < 8) open.push(x); return; }
       var Q = quote(x), y = +x.rs > +x.bs ? 1 : +x.rs < +x.bs ? 0 : 0.5;
@@ -1822,9 +1828,11 @@
       var rich = bots.slice().sort(function (a, b) { return b.bank - a.bank; }).slice(0, 10);
       bots.forEach(function (b, i) { if (b.bank < 50) { gen++; respawns++; bots[i] = cloneBot(R, rich[Math.floor(R() * rich.length)], b.id, gen); } });
     });
+    passes.push({ correct: correct, settled: settled, brier: settled ? brier / settled : null });
+    }
     var openQ = open.map(function (x) { var Q = quote(x); return { x: x, q: Q.q, red: Q.red, blue: Q.blue, nR: Q.nR, nB: Q.nB, live: !!x.started }; });
     var tot = bots.reduce(function (a, b) { return a + b.bank; }, 0), trust = MKT_F.map(function (_, k) { return bots.reduce(function (a, b) { return a + b.bank * b.w[k]; }, 0) / tot; });
-    mktVal = { bots: bots, hist: hist, open: openQ, brier: settled ? brier / settled : null, correct: correct, settled: settled, respawns: respawns, trust: trust };
+    mktVal = { bots: bots, hist: hist, open: openQ, passes: passes, brier: settled ? brier / settled : null, correct: correct, settled: settled, respawns: respawns, trust: trust };
     mktKey = key; return mktVal;
   }
   function mktPair(x) { return '<span class="x-mk__al x-mk__al--r">' + x.red.map(esc).join(" ") + '</span><span class="x-mk__vs">vs</span><span class="x-mk__al x-mk__al--b">' + x.blue.map(esc).join(" ") + "</span>"; }
@@ -1845,11 +1853,12 @@
         '<div class="x-mk__heroStats"><span><b>' + (usIn ? Math.round(usP * 100) + "%" : Math.round(Math.max(feat.q, 1 - feat.q) * 100) + "%") + "</b>" + (usIn ? "market says we win" : (feat.q >= 0.5 ? "red" : "blue") + " favored") + "</span>" +
         "<span><b>" + money(feat.red + feat.blue) + "</b>in the pool</span><span><b>" + feat.nR + " · " + feat.nB + "</b>bots on red · blue</span></div></div>";
     }
+    var P0 = M.passes[0] || M;
     var stats = '<div class="x-mk__stats">' +
-      '<div class="x-mb__box"><span>Market accuracy</span><b>' + (M.settled ? Math.round(M.correct / M.settled * 100) + "%" : "–") + "</b><small>favorite won " + M.correct + " of " + M.settled + "</small></div>" +
-      '<div class="x-mb__box"><span>Brier score</span><b>' + (M.brier === null ? "–" : M.brier.toFixed(3)) + "</b><small>lower is better · coin flip 0.250</small></div>" +
+      '<div class="x-mb__box"><span>Blind accuracy</span><b>' + (P0.settled ? Math.round(P0.correct / P0.settled * 100) + "%" : "–") + "</b><small>first replay: favorite won " + P0.correct + " of " + P0.settled + "</small></div>" +
+      '<div class="x-mb__box"><span>After training</span><b>' + (M.settled ? Math.round(M.correct / M.settled * 100) + "%" : "–") + "</b><small>replay " + M.passes.length + " · Brier " + (M.brier === null ? "–" : M.brier.toFixed(3)) + " (was " + (P0.brier === null ? "–" : P0.brier.toFixed(3)) + ")</small></div>" +
       '<div class="x-mb__box"><span>Bots respawned</span><b>' + M.respawns + "</b><small>went broke, replaced by mutated top bots</small></div>" +
-      '<div class="x-mb__box"><span>Matches learned</span><b>' + M.hist.length + "</b><small>each bot updates its weights after every result</small></div></div>";
+      '<div class="x-mb__box"><span>Training replays</span><b>' + M.passes.length + " × " + M.hist.length + "</b><small>each replay only knows what was known before each match</small></div></div>";
     var tmax = Math.max.apply(null, M.trust.map(Math.abs).concat([0.01]));
     var trust = '<div class="x-mk__card"><p class="x-label">What the market trusts</p>' + MKT_F.map(function (f, k) {
       var v = M.trust[k]; return '<div class="x-mk__tr"><span>' + f + '</span><span class="x-mk__trb"><i class="' + (v < 0 ? "is-neg" : "") + '" style="width:' + Math.round(Math.abs(v) / tmax * 100) + '%"></i></span><b>' + v.toFixed(2) + "</b></div>";
