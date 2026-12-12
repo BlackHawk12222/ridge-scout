@@ -178,6 +178,15 @@
       .x-airow__txt{grid-column:1/-1;font-size:14px;color:var(--text-secondary);margin:0}
       .x-airow.is-us{outline:2px solid var(--fill-primary)}
       .x-sortsel{max-width:150px}
+      .x-onfield{display:grid;gap:8px;margin-bottom:16px}
+      .x-of{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill-tertiary)}
+      .x-of.is-now{outline:2px solid var(--fill-system-orange)}
+      .x-of__q{font-weight:600;font-size:14px;min-width:70px}
+      .x-of__q small{display:block;font-weight:500;font-size:11px;color:var(--text-secondary)}
+      .x-of__al{display:flex;gap:6px;flex-wrap:wrap}
+      .x-of__t{border:0;font:inherit;font-size:13px;font-weight:600;color:#fff;border-radius:8px;padding:6px 8px;cursor:pointer}
+      .x-of__al--red .x-of__t{background:#e5484d}.x-of__al--blue .x-of__t{background:#3e63dd}
+      .x-of__t.is-us{outline:2px solid var(--fill-primary);outline-offset:1px}
     </style>
   </head>
   <body>
@@ -207,6 +216,9 @@
         </div>
 
         <section aria-labelledby="m-h" id="matchSec">
+          <p class="x-label">On the field now</p>
+          <div class="x-onfield" id="onField"></div>
+          <p class="x-label">Our next match</p>
           <div class="x-hero" id="hero"></div>
           <p class="x-label" id="m-h">Our matches</p>
           <div class="x-strip" id="strip"></div>
@@ -761,7 +773,7 @@
     var hero = $("hero"); if (!hero || !loaded || !ev()) return;
     var nx = nextMatchIndex(), m = nx > -1 ? MATCHES[nx] : null;
     hero.replaceChildren(); heroTarget = null;
-    if (!m) { hero.className = "x-hero x-hero--done"; hero.textContent = MATCHES.length ? "No more qualification matches. Nice work." : "No matches yet."; return; }
+    if (!m) { renderOnField(); hero.className = "x-hero x-hero--done"; hero.textContent = MATCHES.length ? "No more qualification matches. Nice work." : "No matches yet."; return; }
     hero.className = "x-hero";
     var usRed = m.red.indexOf(US) > -1;
     function side(color, teams, mine) {
@@ -779,7 +791,39 @@
     mid.innerHTML = '<span class="x-hero__q">' + esc(m.q) + '</span><span class="x-hero__cd" id="heroCd">–</span><span class="x-hero__field">' + esc(m.field || "Field TBA") + '</span><span class="x-hero__time">' + esc(m.time || "") + "</span>";
     hero.append(side(usRed ? "red" : "blue", usRed ? m.red : m.blue, true), mid, side(usRed ? "blue" : "red", usRed ? m.blue : m.red, false));
     heroTarget = matchDate(m);
-    tickHero();
+    tickHero(); renderOnField();
+  }
+  function allMatchesNow() {
+    var L = curLive(), e = ev();
+    if (L) return L.matches.filter(function (x) { return +x.round === 2; }).map(function (x) {
+      return { q: "Q" + x.n, time: x.sched, field: fieldOf("Q" + x.n), red: x.red || [], blue: x.blue || [], started: !!x.started, rs: x.rs, bs: x.bs };
+    });
+    return (e.matches || []).map(function (m) { return { q: m[0], time: m[1], field: m[4] || "", red: m[2] || [], blue: m[3] || [], started: false }; });
+  }
+  function fieldOf(q) { var m = (ev().matches || []).find(function (x) { return x[0] === q; }); return m ? m[4] || "" : ""; }
+  function renderOnField() {
+    var box = $("onField"); if (!box || !loaded || !ev()) return;
+    box.replaceChildren();
+    var all = allMatchesNow(); if (!all.length) { box.textContent = "No schedule yet."; return; }
+    var cur = -1, now = Date.now();
+    all.forEach(function (m, i) { if (m.started) cur = i; });
+    if (cur < 0) all.forEach(function (m, i) { var d = matchDate(m); if (d && d.getTime() <= now) cur = i; });
+    var start = Math.max(cur, 0), rows = all.slice(start, start + 3);
+    rows.forEach(function (m, k) {
+      var d = document.createElement("div"); d.className = "x-of" + (k === 0 && cur > -1 ? " is-now" : "");
+      var tag = k === 0 ? (cur > -1 ? "On field" : "Up first") : k === 1 ? "On deck" : "Then";
+      d.innerHTML = '<span class="x-of__q">' + esc(m.q) + "<small>" + esc(tag + " · " + [m.time, m.field].filter(Boolean).join(" · ")) + "</small></span>";
+      [["red", m.red], ["blue", m.blue]].forEach(function (p) {
+        var a = document.createElement("div"); a.className = "x-of__al x-of__al--" + p[0];
+        p[1].forEach(function (n) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "x-of__t" + (n === US ? " is-us" : ""); b.textContent = n;
+          b.addEventListener("click", function () { if (n !== US) jumpTo(n, true); });
+          a.append(b);
+        });
+        d.append(a);
+      });
+      box.append(d);
+    });
   }
   function tickHero() {
     var el = $("heroCd"); if (!el) return;
@@ -1445,6 +1489,7 @@
   });
   setView((location.hash.match(/view=(next|notes|ai)/) || [])[1] || "next");
   setInterval(tickHero, 1000);
+  setInterval(function () { if (document.body.dataset.view === "next") renderOnField(); }, 30000);
   $("addForm").addEventListener("submit", function (e) {
     e.preventDefault();
     if (!gate()) return;
@@ -1489,6 +1534,12 @@
   setInterval(function () { if (!isOwner) load(); }, 20000);
   setInterval(fetchLive, 60000); // live results fallback for everyone, owner included
   paintAuth();
+  setTimeout(function () {
+    if (loaded) return;
+    events[DEFAULT_EV.id] = events[DEFAULT_EV.id] || Object.assign({}, DEFAULT_EV, { saved: false });
+    pickCur(); loaded = true; renderAll();
+    setSave("Slow connection · retrying", "is-err");
+  }, 5000);
   load().then(function () { if (sb) sb.auth.getSession().then(function (r) { setOwner(r.data && r.data.session); }); });
 })();
 
