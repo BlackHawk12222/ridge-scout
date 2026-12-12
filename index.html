@@ -597,11 +597,14 @@
       return r.error;
     });
   }
-  function queueSave(num) {
+  function backupKey(id, num) { return "rs-pending:" + id + ":" + num; }
+  function queueSave(num, typing) {
     if (!owner || !sb) return;
     var id = cur, key = id + ":" + num;
+    try { var d0 = teamsOf(id)[num]; localStorage.setItem(backupKey(id, num), JSON.stringify({ tags: d0.tags, rating: d0.rating, pick: d0.pick, text: d0.text, notes: d0.notes })); } catch (e) {}
     setSave("Saving…");
     clearTimeout(timers[key]);
+    var tries = 0;
     timers[key] = setTimeout(function run() {
       var p = (events[id].saved || !isOwner) ? Promise.resolve(null) : saveMeta(id);
       p.then(function (er) {
@@ -611,13 +614,30 @@
       }).then(function (r) {
         if (r && r.error) throw r.error;
         delete timers[key];
+        try { localStorage.removeItem(backupKey(id, num)); } catch (e) {}
         idleStatus();
       }).catch(function () {
-        setSave("Not saved · retrying", "is-err");
-        timers[key] = setTimeout(run, 3000);
+        tries++;
+        if (tries > 1) setSave("Saved on this device · syncing", "is-err");
+        timers[key] = setTimeout(run, Math.min(1000 * tries, 4000));
       });
-    }, 500);
+    }, typing ? 250 : 0);
   }
+  // push anything saved on this device but not yet synced (bad Wi-Fi, closed tab)
+  function flushBackups() {
+    if (!owner || !sb) return;
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf("rs-pending:") !== 0) return;
+        var parts = k.split(":"), id = parts[1], num = parts.slice(2).join(":"), d = JSON.parse(localStorage.getItem(k));
+        if (!events[id]) return;
+        var t = teamsOf(id)[num] || (teamsOf(id)[num] = blank());
+        Object.assign(t, d);
+        var prev = cur; cur = id; queueSave(num); cur = prev;
+      });
+    } catch (e) {}
+  }
+  window.addEventListener("online", flushBackups);
 
   // ---------- matches strip ----------
   var strip = $("strip");
@@ -900,7 +920,7 @@
     area.placeholder = "Anything else about " + num;
     area.setAttribute("aria-label", "Notes for " + num);
     area.value = t.text;
-    area.addEventListener("input", function () { if (!owner) return; t.text = area.value; grow(area); changed(num); });
+    area.addEventListener("input", function () { if (!owner) return; t.text = area.value; grow(area); changed(num, true); });
     fgrp.appendChild(area);
     body.appendChild(fgrp);
 
@@ -929,10 +949,10 @@
     c.sum.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) grow(c.area);
   }
-  function changed(num) {
+  function changed(num, typing) {
     paintSum(num); paintAI(num);
     refreshDots();
-    queueSave(num);
+    queueSave(num, typing);
     if (query) applyFilter();
   }
   // replace one card after a remote change, keeping it open if it was
@@ -1045,6 +1065,7 @@
     applyFilter();
     paintAgentStatus();
     if (isFrosty(ev())) pullAgentFeed();
+    flushBackups();
   }
   function pickCur() {
     var frost = frostEvent(), h = "";
