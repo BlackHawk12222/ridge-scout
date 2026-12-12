@@ -233,10 +233,35 @@
         body[data-view="next"] .x-sq{min-height:38px}
         body[data-view="next"] .x-sq small{display:none}
         body[data-view="next"] .x-dash .x-tile:nth-child(n+5){display:none}
+        body[data-view="next"] .x-hero__more{display:none}
       }
       .x-dash{grid-template-columns:repeat(4,1fr)}
       .x-dash .x-tile b{font-size:1.25rem}
       #upNext{margin:0 0 14px}
+      .x-mb{display:grid;gap:12px;padding-bottom:24px}
+      .x-mb__top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .x-mb__box{border-radius:16px;background:var(--fill-tertiary);padding:12px 14px;display:grid;gap:2px}
+      .x-mb__box span{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary)}
+      .x-mb__box b{font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums}
+      .x-mb__box small{font-size:.8rem;color:var(--text-secondary)}
+      .x-mb__bar{height:8px;border-radius:4px;overflow:hidden;display:flex;margin-top:6px}
+      .x-mb__bar i{display:block;height:100%}
+      .x-mb__al{border-radius:16px;overflow:hidden;border:1px solid var(--stroke-primary)}
+      .x-mb__alh{padding:8px 12px;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+      .x-mb__al--red .x-mb__alh{background:#e5484d}.x-mb__al--blue .x-mb__alh{background:#3e63dd}
+      .x-mb__tm{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 12px;border-top:1px solid var(--stroke-primary);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;cursor:pointer}
+      .x-mb__tm:first-of-type{border-top:0}
+      .x-mb__tm b{font-size:1rem}
+      .x-mb__tm em{font-style:normal;font-size:.8rem;color:var(--text-secondary);text-align:right}
+      .x-mb__tm small{grid-column:1/-1;font-size:.8rem;color:var(--text-secondary);line-height:1.35}
+      .x-mb__strat{border-radius:16px;background:var(--fill-tertiary);padding:12px 14px}
+      .x-mb__strat h3{margin:0 0 2px;font-size:.95rem}
+      .x-mb__strat p.x-agent-meta{margin:0 0 8px}
+      .x-mb__strat ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.9rem;line-height:1.4}
+      .x-mb__note{font-size:.78rem;color:var(--text-secondary);margin:0}
+      .x-hero__mid{cursor:pointer;border:0;background:none;font:inherit;color:inherit}
+      .x-hero__more{font-size:11px;font-weight:600;color:var(--text-secondary)}
+      .x-of.is-tap,.x-match__head{cursor:pointer}
       #onField[hidden],#upNext[hidden],.x-lbl-up[hidden]{display:none !important}
       .x-aiboard{display:grid;gap:10px}
       .x-airow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px;border-radius:16px;background:var(--fill-tertiary);border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
@@ -358,6 +383,15 @@
       </div>
     </div>
 
+    <div class="x-sheet x-sheet--scroll" id="mSheet" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <div class="x-sheet__in">
+        <div class="x-sheet__head">
+          <h2 id="mTitle">Match</h2>
+          <button class="x-btn" type="button" id="mClose">Done</button>
+        </div>
+        <div id="mBody" class="x-mb"></div>
+      </div>
+    </div>
     <div class="x-sheet x-sheet--scroll" id="evSheet" hidden role="dialog" aria-modal="true" aria-labelledby="evTitleH">
       <div class="x-sheet__in">
         <div class="x-sheet__head">
@@ -492,7 +526,7 @@
       if (!cards[n]) { ORDER.push(n); if (!T(n)) teamsOf(cur)[n] = blank(); list.appendChild(buildCard(n)); }
       else { paintSum(n); paintAgentNotes(n, cards[n].agent); }
     });
-    sortCards(); applyFilter(); paintAgentStatus();
+    sortCards(); applyFilter(); paintAgentStatus(); if (mOpen) paintMatch();
   }
   function pullAgentFeed() {
     if (feedBusy || !isFrosty(ev())) return;
@@ -717,7 +751,7 @@
       });
     });
     ORDER.forEach(function (n) { if (cards[n]) { paintSum(n); paintAI(n); paintAgentNotes(n, cards[n].agent); } });
-    renderStrip(); sortCards(); applyFilter(); renderHero(); renderAIBoard();
+    renderStrip(); sortCards(); applyFilter(); renderHero(); renderAIBoard(); if (mOpen) paintMatch();
   }
   function fetchLive() {
     if (!sb || !cur) return Promise.resolve();
@@ -850,7 +884,8 @@
       var card = document.createElement("div");
       card.className = "x-match" + (m.i === nx ? " is-next" : "");
       var info = [m.time, m.field, scoreText(m)].filter(Boolean).join(" · ") + (m.i === nx ? " · next" : "");
-      card.innerHTML = '<div class="x-match__head">' + esc(m.q) + " <span>" + esc(info) + "</span></div>";
+      card.innerHTML = '<div class="x-match__head" role="button" tabindex="0">' + esc(m.q) + " <span>" + esc(info) + " · info ›</span></div>";
+      card.firstChild.addEventListener("click", function () { openMatch(m.q); });
       [["red", m.red], ["blue", m.blue]].forEach(function (pair) {
         var row = document.createElement("div");
         row.className = "x-all x-all--" + pair[0];
@@ -904,8 +939,9 @@
       });
       return d;
     }
-    var mid = document.createElement("div"); mid.className = "x-hero__mid";
-    mid.innerHTML = '<span class="x-hero__q">' + esc(m.q) + '</span><span class="x-hero__cd" id="heroCd">–</span><span class="x-hero__field">' + esc(m.field || "Field TBA") + '</span><span class="x-hero__time">' + esc(m.time || "") + "</span>";
+    var mid = document.createElement("button"); mid.type = "button"; mid.className = "x-hero__mid"; mid.setAttribute("aria-label", "Match info for " + m.q);
+    mid.addEventListener("click", function () { openMatch(m.q); });
+    mid.innerHTML = '<span class="x-hero__q">' + esc(m.q) + '</span><span class="x-hero__cd" id="heroCd">–</span><span class="x-hero__field">' + esc(m.field || "Field TBA") + '</span><span class="x-hero__time">' + esc(m.time || "") + '</span><span class="x-hero__more">Match info ›</span>';
     hero.append(side(usRed ? "red" : "blue", usRed ? m.red : m.blue, true), mid, side(usRed ? "blue" : "red", usRed ? m.blue : m.red, false));
     heroTarget = matchDate(m);
     tickHero(); renderOnField(); renderDash(m);
@@ -932,7 +968,8 @@
     box.hidden = !rows.length;
     var lb = document.querySelector(".x-lbl-up"); if (lb) lb.hidden = !rows.length;
     rows.forEach(function (m) {
-      var d = document.createElement("div"); d.className = "x-of";
+      var d = document.createElement("div"); d.className = "x-of is-tap";
+      d.addEventListener("click", function (e) { if (!e.target.closest("button")) openMatch(m.q); });
       var aw = matchesAway(m.q);
       d.innerHTML = '<span class="x-of__q">' + esc(m.q) + "<small>" + esc([m.time, m.field, aw === null ? "" : aw + " away"].filter(Boolean).join(" · ")) + "</small></span>";
       [["red", m.red], ["blue", m.blue]].forEach(function (p) {
@@ -1022,6 +1059,160 @@
     var el = $("heroCd"); if (!el) return;
     if (!heroTarget) { el.textContent = "Up next"; return; }
     var s = Math.round((heroTarget - Date.now()) / 1000);
+    if (s <= 0) { el.textContent = "Now"; return; }
+    var h = Math.floor(s / 3600), mn = Math.floor(s % 3600 / 60), sc = s % 60;
+    el.textContent = h ? h + "h " + ("0" + mn).slice(-2) + "m" : mn + ":" + ("0" + sc).slice(-2);
+  }
+  // ---------- match detail ----------
+  var mOpen = null, mTimer = null;
+  function closeMatch() { $("mSheet").hidden = true; document.body.style.overflow = ""; mOpen = null; clearInterval(mTimer); }
+  function openMatch(q) { mOpen = q; $("mSheet").hidden = false; document.body.style.overflow = "hidden"; paintMatch(); clearInterval(mTimer); mTimer = setInterval(tickMatch, 1000); $("mSheet").scrollTop = 0; }
+  function findMatch(q) {
+    var all = allMatchesNow(), m = all.find(function (x) { return x.q === q; });
+    var mine = MATCHES.find(function (x) { return x.q === q; });
+    if (!m && mine) m = { q: mine.q, time: mine.time, field: mine.field, red: mine.red, blue: mine.blue, started: false };
+    if (m && mine && !m.field) m.field = mine.field;
+    var em = m && (ev().matches || []).find(function (x) { return x[0] === q; });
+    if (m && em) { if (!m.time) m.time = em[1]; if (!m.field) m.field = em[4] || ""; }
+    return m;
+  }
+  function teamTags(n) { var t = T(n); return t ? t.tags : []; }
+  function teamRec(n) {
+    var L = curLive(), r = L && L.rankings && L.rankings[n], a = agentTeam(n) || {}, ai = AI[n] || null, sx = statsOf(n);
+    var w = r ? r.w || 0 : a.wins, l = r ? r.l || 0 : a.losses, t = r ? r.t || 0 : a.ties;
+    var played = w == null ? 0 : w + (l || 0) + (t || 0);
+    return { n: n, name: a.name || "", w: w, l: l, t: t, played: played, rank: r && r.rank || a.rank || null, of: L && L.rankings ? Object.keys(L.rankings).length : null,
+      ap: sx.ap, sp: sx.sp, sk: sx.sk, ai: ai, tags: teamTags(n), notes: a.notes || [] };
+  }
+  // estimated points a team adds: OPR when it has played, else a skills/scouting guess, shrunk toward the field average
+  function estPts(rec, base) {
+    var g = base, w = 0;
+    if (rec.ai && rec.ai.m) { var k = Math.min(rec.ai.m, 4) / 5; g = base * (1 - k) + Math.max(0, rec.ai.opr) * k; w = k; }
+    else if (rec.sk && (rec.sk.dAtt || rec.sk.pAtt)) { var sk = rec.sk.driver + rec.sk.prog; g = base * 0.75 + (sk * 0.6) * 0.25; w = 0.2; }
+    var tg = rec.tags;
+    if (tg.indexOf("Scores a lot") > -1) g *= 1.15;
+    if (tg.indexOf("Breaks down") > -1 || tg.indexOf("Tips over") > -1) g *= 0.85;
+    return { pts: g, conf: w };
+  }
+  function fieldAvg() {
+    var vals = Object.keys(AI).map(function (k) { return Math.max(0, AI[k].opr); });
+    return vals.length >= 4 ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : 15;
+  }
+  function winChance(m) {
+    var usRed = m.red.indexOf(US) > -1, ours = usRed ? m.red : m.blue, theirs = usRed ? m.blue : m.red, base = fieldAvg();
+    function sum(arr) { var p = 0, c = 0; arr.forEach(function (n) { var e = estPts(teamRec(n), base); p += e.pts; c += e.conf; }); return { p: p, c: c / Math.max(arr.length, 1) }; }
+    var a = sum(ours), b = sum(theirs), diff = a.p - b.p, scale = Math.max(8, base * 0.9);
+    var pct = Math.round(100 / (1 + Math.exp(-diff / scale)));
+    pct = Math.max(5, Math.min(95, pct));
+    var conf = (a.c + b.c) / 2;
+    return { pct: pct, us: Math.round(a.p), them: Math.round(b.p), conf: conf < 0.15 ? "low" : conf < 0.45 ? "medium" : "good", ours: ours, theirs: theirs, usRed: usRed };
+  }
+  function recLine(r) {
+    var bits = [];
+    if (r.played) bits.push(r.w + "-" + r.l + "-" + r.t);
+    else bits.push("0-0-0");
+    if (r.rank) bits.push("#" + r.rank + (r.of ? " of " + r.of : ""));
+    return bits.join(" · ");
+  }
+  function detailLine(r) {
+    var bits = [];
+    if (r.ai && r.ai.m) bits.push("≈" + Math.max(0, Math.round(r.ai.opr)) + " pts/match est.");
+    if (r.ap !== null && r.played) bits.push("auton pts " + r.ap);
+    if (r.sk && (r.sk.dAtt || r.sk.pAtt)) bits.push("skills " + (r.sk.driver + r.sk.prog) + " (prog " + r.sk.prog + ", driver " + r.sk.driver + ")" + (r.sk.rank ? " #" + r.sk.rank : ""));
+    if (r.tags.length) bits.push(r.tags.join(", "));
+    if (r.notes.length) bits.push(r.notes.length + " stream note" + (r.notes.length > 1 ? "s" : ""));
+    return bits.join(" · ") || "No data yet";
+  }
+  function has(r, tag) { return r.tags.indexOf(tag) > -1; }
+  function oppTips(r, base) {
+    var out = [], n = r.n, ai = r.ai;
+    var noAuto = has(r, "No auton") || (r.sk && r.sk.pAtt && !r.sk.prog) || (r.played >= 2 && r.ap === 0);
+    if (ai && ai.m && ai.oprRank <= Math.ceil(ai.of * 0.25)) out.push(n + " is one of the top scorers (≈" + Math.round(ai.opr) + " pts/match). Biggest threat: think about having one of us slow it down.");
+    if (has(r, "Auton works") || has(r, "Auton win point") || (r.played && r.ap / r.played >= 8)) out.push(n + " wins auton a lot. Our auton has to be clean to take the bonus.");
+    else if (noAuto) out.push(n + " hasn't shown a working auton" + (r.sk && r.sk.pAtt && !r.sk.prog ? " (0 in programming skills)" : "") + ". Good chance to take the auton bonus.");
+    if (has(r, "Defense bot")) out.push(n + " plays defense. Keep moving, score on the far side, don't get pinned.");
+    if (has(r, "Pushy/strong")) out.push(n + " wins pushing matches. Don't shove it head-on; go around.");
+    if (has(r, "Slow")) out.push(n + " is slow. Race it to the open goals early.");
+    if (has(r, "Fast")) out.push(n + " is fast. Grab what we want before it gets there.");
+    if (has(r, "Breaks down") || has(r, "Tips over")) out.push(n + " has broken down or tipped. Stay out of risky contact near it; it may lose time on its own.");
+    if (has(r, "Parks midfield")) out.push(n + " parks midfield at the end. Plan our endgame spot early.");
+    if (ai && ai.m >= 3 && ai.hi - ai.lo > Math.max(6, ai.avg * 0.35)) out.push(n + " is swingy (" + ai.lo + " to " + ai.hi + "). Pressure early can tip it to a low game.");
+    if (!out.length && ai && ai.m && ai.oprRank > Math.ceil(ai.of * 0.6)) out.push(n + " has scored low so far. Focus on outscoring, not defense.");
+    return out;
+  }
+  function partnerTips(r) {
+    var out = [], n = r.n, ai = r.ai;
+    if (ai && ai.m && ai.oprRank <= Math.ceil(ai.of * 0.3)) out.push("Partner " + n + " scores well. Let it score; we can clear traffic or defend.");
+    if (has(r, "Defense bot")) out.push("Partner " + n + " can play defense, so we focus on scoring.");
+    if (has(r, "No auton") || (r.sk && r.sk.pAtt && !r.sk.prog)) out.push("Partner " + n + " may not have an auton. Talk sides and routes before the match so we don't collide.");
+    if (has(r, "Breaks down") || has(r, "Tips over")) out.push("Partner " + n + " has had breakdowns. Don't count on its points; have a solo plan.");
+    out.push("Talk with " + n + " in queue: who starts where, who takes auton, and the endgame plan.");
+    return out;
+  }
+  function paintMatch() {
+    var q = mOpen, box = $("mBody"); if (!q || !box) return;
+    var m = findMatch(q); box.replaceChildren();
+    if (!m) { box.textContent = "Couldn't find " + q + "."; return; }
+    var isOurs = m.red.indexOf(US) > -1 || m.blue.indexOf(US) > -1;
+    $("mTitle").textContent = m.q + (m.time ? " · " + m.time : "") + (m.field ? " · " + m.field : "");
+    var top = document.createElement("div"); top.className = "x-mb__top";
+    var played = m.started && (m.rs != null || m.bs != null);
+    var cd = document.createElement("div"); cd.className = "x-mb__box";
+    if (played) { var rs = +m.rs || 0, bs = +m.bs || 0; cd.innerHTML = "<span>Score</span><b>" + rs + "–" + bs + "</b><small>red–blue" + (isOurs ? " · " + esc(scoreText({ live: { started: 1, red: m.red, rs: m.rs, bs: m.bs } }).split(" ")[0] === "W" ? "we won" : scoreText({ live: { started: 1, red: m.red, rs: m.rs, bs: m.bs } }).split(" ")[0] === "L" ? "we lost" : "tie") : "") + "</small>"; }
+    else { var aw = matchesAway(m.q); cd.innerHTML = '<span>Starts in</span><b id="mCd">–</b><small>' + esc(aw === null ? "" : aw === 0 ? "Head to the field" : aw + " match" + (aw > 1 ? "es" : "") + " away") + "</small>"; }
+    top.append(cd);
+    var wc = isOurs ? winChance(m) : null, wbox = document.createElement("div"); wbox.className = "x-mb__box";
+    if (wc) {
+      wbox.innerHTML = "<span>Win chance</span><b>" + wc.pct + "%</b><small>" + esc(wc.conf + " confidence") + '</small><div class="x-mb__bar"><i style="width:' + wc.pct + "%;background:" + (wc.usRed ? "#e5484d" : "#3e63dd") + '"></i><i style="flex:1;background:' + (wc.usRed ? "#3e63dd" : "#e5484d") + '"></i></div>';
+    } else {
+      var base0 = fieldAvg(), rr = 0, bb = 0; m.red.forEach(function (n) { rr += estPts(teamRec(n), base0).pts; }); m.blue.forEach(function (n) { bb += estPts(teamRec(n), base0).pts; });
+      var pr = Math.max(5, Math.min(95, Math.round(100 / (1 + Math.exp(-(rr - bb) / Math.max(8, base0 * 0.9))))));
+      wbox.innerHTML = "<span>Red win chance</span><b>" + pr + "%</b><small>estimate</small>";
+    }
+    top.append(wbox); box.append(top);
+    if (wc) {
+      var how = document.createElement("p"); how.className = "x-mb__note";
+      how.textContent = "Estimate: we project ≈" + wc.us + " vs ≈" + wc.them + " pts from each team's points-per-match estimate (from today's scores), nudged by skills and our scouting tags, then turned into a percent. Early in the day it leans on skills and is a rough guess.";
+      box.append(how);
+    }
+    [["red", m.red], ["blue", m.blue]].forEach(function (p) {
+      var al = document.createElement("div"); al.className = "x-mb__al x-mb__al--" + p[0];
+      var mine = p[1].indexOf(US) > -1;
+      var h = document.createElement("div"); h.className = "x-mb__alh"; h.textContent = p[0] + " alliance" + (isOurs ? (mine ? " · us" : " · them") : ""); al.append(h);
+      p[1].forEach(function (n) {
+        var r = teamRec(n), b = document.createElement("button"); b.type = "button"; b.className = "x-mb__tm";
+        b.innerHTML = "<b>" + esc(n) + (n === US ? " (us)" : "") + "</b><em>" + esc(recLine(r)) + "</em><small>" + esc((r.name ? r.name + " · " : "") + detailLine(r)) + "</small>";
+        b.addEventListener("click", function () { if (n === US) return; closeMatch(); jumpTo(n, false); });
+        al.append(b);
+      });
+      box.append(al);
+    });
+    // strategy
+    var st = document.createElement("div"); st.className = "x-mb__strat";
+    st.innerHTML = '<h3>Strategy</h3><p class="x-agent-meta">Scouting observations from the livestream, our notes, and VEX results. Not team code. Check with drive team.</p>';
+    var ul = document.createElement("ul"), base = fieldAvg(), tips = [];
+    if (isOurs) {
+      wc.theirs.forEach(function (n) { tips = tips.concat(oppTips(teamRec(n), base)); });
+      wc.ours.filter(function (n) { return n !== US; }).forEach(function (n) { tips = tips.concat(partnerTips(teamRec(n))); });
+      if (wc.pct < 40) tips.unshift("We're the underdog here. Lock in auton and think about slowing down their best scorer.");
+      else if (wc.pct > 60) tips.unshift("We're favored. Play clean: no risky contact, no tipping, finish the endgame.");
+    } else {
+      m.red.concat(m.blue).forEach(function (n) { if (n !== US) tips = tips.concat(oppTips(teamRec(n), base)); });
+    }
+    m.red.concat(m.blue).forEach(function (n) {
+      if (n === US) return;
+      var r = teamRec(n); r.notes.slice(-2).forEach(function (o) { tips.push("Seen on stream" + (o.match ? " (" + o.match + ")" : "") + ", " + n + ": " + o.text); });
+    });
+    if (!tips.length) tips.push("Not enough seen yet. Scout these teams on the stream and tag them in Notes; tips fill in from tags like Defense bot, No auton, Slow, Breaks down.");
+    tips.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.append(li); });
+    st.append(ul); box.append(st);
+    tickMatch();
+  }
+  function tickMatch() {
+    var el = $("mCd"); if (!el || !mOpen) return;
+    var m = findMatch(mOpen), d = m && matchDate(m);
+    if (!d) { el.textContent = "TBA"; return; }
+    var s = Math.round((d - Date.now()) / 1000);
     if (s <= 0) { el.textContent = "Now"; return; }
     var h = Math.floor(s / 3600), mn = Math.floor(s % 3600 / 60), sc = s % 60;
     el.textContent = h ? h + "h " + ("0" + mn).slice(-2) + "m" : mn + ":" + ("0" + sc).slice(-2);
@@ -1728,7 +1919,9 @@
     if (e.key !== "Escape") return;
     if (!authSheet.hidden) closeAuth();
     if (!evSheet.hidden) closeEv();
+    if (!$("mSheet").hidden) closeMatch();
   });
+  $("mClose").addEventListener("click", function () { closeMatch(); });
   setInterval(function () { var nx = nextMatchIndex(); [].forEach.call(strip.children, function (c, i) { c.classList.toggle("is-next", i === nx); }); }, 60000);
 
   // ---------- live updates ----------
