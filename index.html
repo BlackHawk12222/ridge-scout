@@ -157,7 +157,7 @@
           </div>
           <div class="x-top__side">
             <span class="x-save" id="saveStatus" aria-live="polite">Loading…</span>
-            <button class="x-btn" type="button" id="authBtn">Sign in</button>
+            <button class="x-btn" type="button" id="authBtn">Request edit</button>
           </div>
         </header>
 
@@ -202,11 +202,24 @@
     <div class="x-sheet x-sheet--sm" id="authSheet" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="x-sheet__in">
         <div class="x-sheet__head">
-          <h2 id="authTitle">Sign in to edit</h2>
+          <h2 id="authTitle">Edit access</h2>
           <button class="x-btn" type="button" id="authClose">Close</button>
         </div>
-        <div id="step1" class="x-sheet__in">
-          <p class="x-msg">Anyone can view. Only Archer's account can edit. We'll email you a sign-in link.</p>
+        <div id="stepReq" class="x-sheet__in">
+          <p class="x-msg">Anyone can view. To edit, ask Archer once. When he approves, this phone can edit for good.</p>
+          <input class="x-input" id="reqName" maxlength="60" placeholder="Your name" autocomplete="name" aria-label="Your name" />
+          <button class="x-btn x-btn--solid" type="button" id="reqSend">Request edit access</button>
+        </div>
+        <div id="stepWait" class="x-sheet__in" hidden>
+          <p class="x-msg" id="waitMsg">Request sent. Archer will get an email. You can edit as soon as he approves.</p>
+        </div>
+        <div id="stepAdmin" class="x-sheet__in" hidden>
+          <p class="x-label" style="margin:0">Requests</p>
+          <div id="reqList"></div>
+        </div>
+        <button class="x-btn" type="button" id="ownerLink" style="align-self:flex-start;opacity:.6">Archer? Sign in</button>
+        <div id="step1" class="x-sheet__in" hidden>
+          <p class="x-msg">We'll email Archer's account a sign-in link.</p>
           <input class="x-input" id="email" type="email" value="archerandorjohnson@gmail.com" autocomplete="email" aria-label="Email" />
           <button class="x-btn x-btn--solid" type="button" id="sendCode">Email me a sign-in link</button>
         </div>
@@ -279,7 +292,7 @@
   // ---------- data ----------
   var events = {};   // id -> meta
   var notes = {};    // id -> team -> {tags,rating,pick,text,notes}
-  var cur = null, owner = false, loaded = false;
+  var cur = null, owner = false, isOwner = false, editor = null, myUid = "", loaded = false;
   var US = "56721K", MATCHES = [], ORDER = [];
   var timers = {};
   var LIVE = {};     // eventId -> live VEX results row data ("live:<eventId>")
@@ -570,11 +583,12 @@
   function idleStatus() {
     if (!loaded) return;
     if (owner) { if (!Object.keys(timers).length) setSave("Saved", "is-ok"); }
-    else setSave("View only");
+    else setSave(editor && editor.status === "pending" ? "Waiting for approval" : "View only");
   }
   function paintAuth() {
-    $("authBtn").textContent = owner ? "Sign out" : "Sign in";
-    $("newEv").hidden = !owner;
+    var pend = isOwner ? pendingList.length : 0;
+    $("authBtn").textContent = isOwner ? (pend ? "Requests (" + pend + ")" : "Archer") : owner ? "Editor" : (editor && editor.status === "pending" ? "Requested" : "Request edit");
+    $("newEv").hidden = !isOwner;
     [].forEach.call(document.querySelectorAll("[data-gate]"), function (el) { if (owner) el.removeAttribute("readonly"); else el.setAttribute("readonly", ""); });
     idleStatus();
   }
@@ -600,7 +614,7 @@
     setSave("Saving…");
     clearTimeout(timers[key]);
     timers[key] = setTimeout(function run() {
-      var p = events[id].saved ? Promise.resolve(null) : saveMeta(id);
+      var p = (events[id].saved || !isOwner) ? Promise.resolve(null) : saveMeta(id);
       p.then(function (er) {
         if (er) throw er;
         var d = teamsOf(id)[num];
@@ -1025,23 +1039,80 @@
     });
   }
 
-  // ---------- sign-in sheet ----------
-  var authSheet = $("authSheet");
+  // ---------- access: anonymous viewers, approve-once editors, Archer owner ----------
+  var authSheet = $("authSheet"), pendingList = [];
+  function showSteps() {
+    $("stepReq").hidden = isOwner || owner || !!(editor && editor.status === "pending");
+    $("stepWait").hidden = !(editor && editor.status === "pending") || isOwner;
+    if (editor && editor.status === "denied" && !isOwner) { $("stepReq").hidden = true; $("stepWait").hidden = false; $("waitMsg").textContent = "Archer didn't approve this request."; }
+    $("stepAdmin").hidden = !isOwner;
+    $("ownerLink").textContent = isOwner ? "Sign out" : "Archer? Sign in";
+    $("ownerLink").hidden = owner && !isOwner;
+    $("step1").hidden = true; $("step2").hidden = true;
+    if (isOwner) paintRequests();
+  }
   function openAuth() {
     if (!authSheet.hidden) return;
-    $("step1").hidden = false; $("step2").hidden = true; $("authMsg").textContent = "";
+    $("authMsg").textContent = "";
+    showSteps();
     authSheet.hidden = false;
   }
   function closeAuth() { authSheet.hidden = true; }
-  $("authBtn").addEventListener("click", function () {
-    if (owner) { sb.auth.signOut(); return; }
-    openAuth();
-  });
+  $("authBtn").addEventListener("click", function () { if (owner && !isOwner) return; openAuth(); });
   $("authClose").addEventListener("click", closeAuth);
+  $("ownerLink").addEventListener("click", function () {
+    if (isOwner) { sb.auth.signOut().then(function () { return sb.auth.signInAnonymously(); }); closeAuth(); return; }
+    $("stepReq").hidden = true; $("stepWait").hidden = true; $("step1").hidden = false;
+  });
+  $("reqSend").addEventListener("click", function () {
+    var name = $("reqName").value.trim();
+    if (!name) { $("authMsg").textContent = "Type your name so Archer knows who it is."; return; }
+    if (!myUid) { $("authMsg").textContent = "Still connecting. Try again in a second."; return; }
+    $("authMsg").textContent = "Sending…";
+    sb.from("editors").insert({ uid: myUid, name: name.slice(0, 60) }).then(function (r) {
+      if (r.error && !/duplicate/i.test(r.error.message)) { $("authMsg").textContent = r.error.message; return; }
+      $("authMsg").textContent = "";
+      editor = { status: "pending", name: name }; showSteps(); paintAuth();
+    });
+  });
+  function paintRequests() {
+    var box = $("reqList"); box.replaceChildren();
+    if (!pendingList.length) { var p = document.createElement("p"); p.className = "x-msg"; p.textContent = "No requests waiting."; box.append(p); return; }
+    pendingList.forEach(function (q) {
+      var row = document.createElement("div"); row.className = "x-row"; row.style.alignItems = "center";
+      var n = document.createElement("span"); n.style.flex = "1"; n.textContent = q.name;
+      var ok = document.createElement("button"); ok.className = "x-btn x-btn--solid"; ok.type = "button"; ok.textContent = "Approve";
+      var no = document.createElement("button"); no.className = "x-btn"; no.type = "button"; no.textContent = "Deny";
+      ok.onclick = function () { decide(q.uid, "approved"); };
+      no.onclick = function () { decide(q.uid, "denied"); };
+      row.append(n, ok, no); box.append(row);
+    });
+  }
+  function decide(uid, status) {
+    return sb.from("editors").update({ status: status }).eq("uid", uid).then(function (r) {
+      if (r.error) { $("authMsg").textContent = r.error.message; return; }
+      $("authMsg").textContent = status === "approved" ? "Approved." : "Denied.";
+      return loadRequests();
+    });
+  }
+  function loadRequests() {
+    if (!isOwner) return Promise.resolve();
+    return sb.from("editors").select("uid,name,status,created_at").eq("status", "pending").order("created_at").then(function (r) {
+      pendingList = (r.data || []); paintAuth(); if (!authSheet.hidden) paintRequests();
+    });
+  }
+  function approveFromLink() {
+    var m = location.search.match(/[?&]approve=([0-9a-f-]{36})/i);
+    if (!m || !isOwner) return;
+    decide(m[1], "approved").then(function () {
+      history.replaceState(null, "", location.pathname + location.hash);
+      openAuth(); $("authMsg").textContent = "Approved. They can edit now.";
+    });
+  }
   $("sendCode").addEventListener("click", function () {
     if (!sb) return;
     $("authMsg").textContent = "Sending…";
-    sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
+    sb.auth.signInWithOtp({ email: $("email").value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname + location.search } }).then(function (r) {
       if (r.error) { $("authMsg").textContent = r.error.message; return; }
       $("authMsg").textContent = "";
       $("step1").hidden = true; $("step2").hidden = false;
@@ -1054,14 +1125,30 @@
       $("authMsg").textContent = ""; closeAuth();
     });
   });
+  var lastUid = null;
   function setOwner(session) {
     var was = owner;
-    owner = !!(session && session.user && String(session.user.email || "").toLowerCase() === OWNER);
-    if (session && session.user && !owner) $("authMsg").textContent = "That account can view only.";
-    if (owner) closeAuth();
-    paintAuth();
-    if (was !== owner && loaded) renderAll();
+    var u = session && session.user;
+    myUid = u ? u.id : "";
+    isOwner = !!(u && String(u.email || "").toLowerCase() === OWNER);
+    var done = function () {
+      owner = isOwner || !!(editor && editor.status === "approved");
+      if (owner && !isOwner && !authSheet.hidden) closeAuth();
+      paintAuth();
+      if (was !== owner && loaded) renderAll();
+      if (isOwner) { loadRequests().then(approveFromLink); }
+    };
+    if (!u) { editor = null; done(); if (sb) sb.auth.signInAnonymously(); return; }
+    if (isOwner) { editor = null; done(); return; }
+    sb.from("editors").select("status,name").eq("uid", u.id).maybeSingle().then(function (r) { editor = r.data || null; done(); });
   }
+  // Re-check approval while waiting, so an approved phone unlocks without a reload.
+  setInterval(function () {
+    if (!sb || isOwner) { if (isOwner) loadRequests(); return; }
+    if (editor && editor.status === "pending" && myUid) sb.from("editors").select("status,name").eq("uid", myUid).maybeSingle().then(function (r) {
+      if (r.data && r.data.status !== "pending") { editor = r.data; var was = owner; owner = editor.status === "approved"; paintAuth(); if (!authSheet.hidden) showSteps(); if (was !== owner && loaded) renderAll(); }
+    });
+  }, 15000);
   if (sb) sb.auth.onAuthStateChange(function (_e, session) { setOwner(session); });
 
   // ---------- new event + photo reading (tested parser, kept as is) ----------
@@ -1234,7 +1321,7 @@
       }
     }).subscribe();
   }
-  setInterval(function () { if (!owner) load(); }, 20000);
+  setInterval(function () { if (!isOwner) load(); }, 20000);
   setInterval(fetchLive, 60000); // live results fallback for everyone, owner included
   paintAuth();
   load().then(function () { if (sb) sb.auth.getSession().then(function (r) { setOwner(r.data && r.data.session); }); });
