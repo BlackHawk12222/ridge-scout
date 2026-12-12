@@ -128,9 +128,34 @@
    "sp": 176
   },
   {
+   "number": "56721A",
+   "name": "Winging It",
+   "rank": 8,
+   "wins": 4,
+   "losses": 2,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Blue. Diagonal lift arm, tank drive. Ended wedged against 1532C in the center, not tipped.",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ],
+   "ap": 60,
+   "sp": 161,
+   "skills": {
+    "driver": 8,
+    "prog": 8,
+    "dAtt": 1,
+    "pAtt": 1,
+    "rank": 15
+   }
+  },
+  {
    "number": "20973A",
    "name": "C4SCADE",
-   "rank": 8,
+   "rank": 9,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -141,7 +166,7 @@
   {
    "number": "9821F",
    "name": "Loading...",
-   "rank": 9,
+   "rank": 10,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -159,7 +184,7 @@
   {
    "number": "96671V",
    "name": "Quad Aces",
-   "rank": 10,
+   "rank": 11,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -177,7 +202,7 @@
   {
    "number": "76151M",
    "name": "The Fantastic 7",
-   "rank": 11,
+   "rank": 12,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -188,7 +213,7 @@
   {
    "number": "9050A",
    "name": "G-Force",
-   "rank": 12,
+   "rank": 13,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -206,7 +231,7 @@
   {
    "number": "9050C",
    "name": "Gigabytes",
-   "rank": 13,
+   "rank": 14,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -224,7 +249,7 @@
   {
    "number": "5300A",
    "name": "Twinkle Toes",
-   "rank": 14,
+   "rank": 15,
    "wins": 4,
    "losses": 2,
    "ties": 0,
@@ -237,31 +262,6 @@
     "dAtt": 0,
     "pAtt": 2,
     "rank": 26
-   }
-  },
-  {
-   "number": "56721A",
-   "name": "Winging It",
-   "rank": 15,
-   "wins": 3,
-   "losses": 2,
-   "ties": 0,
-   "notes": [
-    {
-     "text": "Blue. Diagonal lift arm, tank drive. Ended wedged against 1532C in the center, not tipped.",
-     "match": "Q1",
-     "at": "10:35 AM",
-     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-    }
-   ],
-   "ap": 54,
-   "sp": 129,
-   "skills": {
-    "driver": 8,
-    "prog": 8,
-    "dAtt": 1,
-    "pAtt": 1,
-    "rank": 15
    }
   },
   {
@@ -398,9 +398,20 @@
    "sp": 188
   },
   {
+   "number": "1532B",
+   "name": "Eclipse",
+   "rank": 23,
+   "wins": 3,
+   "losses": 3,
+   "ties": 0,
+   "notes": [],
+   "ap": 24,
+   "sp": 173
+  },
+  {
    "number": "5300B",
    "name": "Wall-E 2.0",
-   "rank": 23,
+   "rank": 24,
    "wins": 3,
    "losses": 3,
    "ties": 0,
@@ -409,15 +420,26 @@
    "sp": 176
   },
   {
-   "number": "56721Z",
-   "name": "4 Radioactive Earthworms of Doom",
-   "rank": 24,
+   "number": "20973B",
+   "name": "Bluetooth Disconnected",
+   "rank": 25,
    "wins": 2,
-   "losses": 3,
+   "losses": 4,
    "ties": 0,
    "notes": [],
-   "ap": 36,
-   "sp": 174,
+   "ap": 60,
+   "sp": 128
+  },
+  {
+   "number": "56721Z",
+   "name": "4 Radioactive Earthworms of Doom",
+   "rank": 26,
+   "wins": 2,
+   "losses": 4,
+   "ties": 0,
+   "notes": [],
+   "ap": 42,
+   "sp": 203,
    "skills": {
     "driver": 8,
     "prog": 0,
@@ -427,49 +449,9 @@
    }
   },
   {
-   "number": "1532B",
-   "name": "Eclipse",
-   "rank": 25,
-   "wins": 2,
-   "losses": 3,
-   "ties": 0,
-   "notes": [],
-   "ap": 18,
-   "sp": 141
-  },
-  {
-   "number": "5300E",
-   "name": "Shake n' Bake",
-   "rank": 26,
-   "wins": 2,
-   "losses": 3,
-   "ties": 0,
-   "notes": [],
-   "ap": 12,
-   "sp": 75,
-   "skills": {
-    "driver": 28,
-    "prog": 0,
-    "dAtt": 3,
-    "pAtt": 0,
-    "rank": 11
-   }
-  },
-  {
-   "number": "20973B",
-   "name": "Bluetooth Disconnected",
-   "rank": 27,
-   "wins": 2,
-   "losses": 4,
-   "ties": 0,
-   "notes": [],
-   "ap": 60,
-   "sp": 128
-  },
-  {
    "number": "56721K",
    "name": "RIDGE",
-   "rank": 28,
+   "rank": 27,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -487,7 +469,7 @@
   {
    "number": "5300C",
    "name": "Goose Bumps",
-   "rank": 29,
+   "rank": 28,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -498,7 +480,7 @@
   {
    "number": "9050B",
    "name": "Gear Heads",
-   "rank": 30,
+   "rank": 29,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -509,7 +491,7 @@
   {
    "number": "4149C",
    "name": "Houston We Have a Problem",
-   "rank": 31,
+   "rank": 30,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -527,7 +509,7 @@
   {
    "number": "5300D",
    "name": "FerdaMen",
-   "rank": 32,
+   "rank": 31,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -538,7 +520,7 @@
   {
    "number": "96671A",
    "name": "The Ultronians",
-   "rank": 33,
+   "rank": 32,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -549,7 +531,7 @@
   {
    "number": "7458F",
    "name": "Arctic Knights",
-   "rank": 34,
+   "rank": 33,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -567,7 +549,7 @@
   {
    "number": "57437A",
    "name": "Relentless",
-   "rank": 35,
+   "rank": 34,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -585,7 +567,7 @@
   {
    "number": "96671S",
    "name": "Swiss Cheese",
-   "rank": 36,
+   "rank": 35,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -603,7 +585,7 @@
   {
    "number": "9821B",
    "name": "Blizzard",
-   "rank": 37,
+   "rank": 36,
    "wins": 2,
    "losses": 4,
    "ties": 0,
@@ -621,13 +603,31 @@
   {
    "number": "9821D",
    "name": "Dazed & Confused",
-   "rank": 38,
+   "rank": 37,
    "wins": 2,
    "losses": 4,
    "ties": 0,
    "notes": [],
    "ap": 18,
    "sp": 130
+  },
+  {
+   "number": "5300E",
+   "name": "Shake n' Bake",
+   "rank": 38,
+   "wins": 2,
+   "losses": 4,
+   "ties": 0,
+   "notes": [],
+   "ap": 18,
+   "sp": 104,
+   "skills": {
+    "driver": 28,
+    "prog": 0,
+    "dAtt": 3,
+    "pAtt": 0,
+    "rank": 11
+   }
   },
   {
    "number": "5300F",
@@ -659,22 +659,22 @@
    "name": "Moon Knights",
    "rank": 40,
    "wins": 1,
-   "losses": 4,
+   "losses": 5,
    "ties": 0,
    "notes": [],
-   "ap": 24,
-   "sp": 152
+   "ap": 30,
+   "sp": 184
   },
   {
    "number": "96671C",
    "name": "Celestial",
    "rank": 41,
    "wins": 1,
-   "losses": 4,
+   "losses": 5,
    "ties": 0,
    "notes": [],
-   "ap": 18,
-   "sp": 81,
+   "ap": 24,
+   "sp": 113,
    "skills": {
     "driver": 5,
     "prog": 0,
@@ -714,5 +714,5 @@
   }
  ],
  "standingsUrl": "https://robotstatistics.com/event/ranking/65056",
- "updatedAt": "2026-12-12T21:04:42+00:00"
+ "updatedAt": "2026-12-12T21:17:22+00:00"
 }
