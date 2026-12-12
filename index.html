@@ -109,6 +109,7 @@
       .x-vis { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
       [data-gate][readonly] { cursor: pointer; }
       .x-agent-meta{margin:0;font-size:.82rem;overflow-wrap:anywhere}
+      .x-stats{margin:0 0 .5rem;font-size:.9rem;font-weight:600;overflow-wrap:anywhere}
       .x-agent-link{color:inherit;text-decoration:underline;text-underline-offset:3px}
       .x-agent-block{min-width:0}
       .x-agent-block .x-notes li{white-space:normal;overflow-wrap:anywhere}
@@ -466,6 +467,9 @@
       byTeam[r.number] = {
         name: typeof r.name === "string" ? r.name.slice(0,120) : "",
         rank:numberOrNull(r.rank,1), wins:numberOrNull(r.wins,0), losses:numberOrNull(r.losses,0), ties:numberOrNull(r.ties,0),
+        ap:numberOrNull(r.ap,0), sp:numberOrNull(r.sp,0),
+        skills:r.skills && typeof r.skills === "object" ? {driver:numberOrNull(r.skills.driver,0), prog:numberOrNull(r.skills.prog,0),
+          dAtt:numberOrNull(r.skills.dAtt,0), pAtt:numberOrNull(r.skills.pAtt,0), rank:numberOrNull(r.skills.rank,1)} : null,
         notes:observations.filter(function(n){return n && typeof n.text === "string" && n.text.trim();}).map(function(n){
           return {text:n.text.slice(0,500), match:typeof n.match === "string" ? n.match.slice(0,30) : "",
             at:typeof n.at === "string" ? n.at.slice(0,16) : "",
@@ -514,6 +518,9 @@
   function paintAgentNotes(n, group) {
     var a = agentTeam(n); group.replaceChildren(); group.hidden = !isFrosty(ev());
     if (group.hidden) return;
+    var st = statsText(n);
+    if (st) { var sl = document.createElement("p"); sl.className = "x-label"; sl.textContent = "Auton & skills · from VEX";
+      var sp = document.createElement("p"); sp.className = "x-stats"; sp.textContent = st; group.append(sl, sp); }
     var label = document.createElement("p"); label.className = "x-label"; label.textContent = "Livestream notes";
     group.append(label);
     if (!a || !a.notes.length) {
@@ -529,6 +536,20 @@
       ul.append(li);
     });
     group.append(ul);
+  }
+  function statsOf(n) {
+    var L = curLive(), r = L && L.rankings && L.rankings[n], a = agentTeam(n) || {};
+    var ap = r && Number.isFinite(r.ap) ? r.ap : a.ap, sp = r && Number.isFinite(r.sp) ? r.sp : a.sp;
+    return { ap: ap == null ? null : ap, sp: sp == null ? null : sp, played: r ? (r.w||0)+(r.l||0)+(r.t||0) : null, sk: a.skills || null };
+  }
+  function statsText(n) {
+    var s = statsOf(n), out = [];
+    if (s.ap !== null && s.played) out.push("Auton pts " + s.ap + " (" + s.played + " match" + (s.played > 1 ? "es" : "") + ")");
+    if (s.sp !== null && s.played) out.push("Strength pts " + s.sp);
+    if (s.sk && (s.sk.dAtt || s.sk.pAtt)) out.push("Skills " + (s.sk.driver + s.sk.prog) + " (auton " + s.sk.prog + " in " + s.sk.pAtt + " tr" + (s.sk.pAtt === 1 ? "y" : "ies") +
+      ", driver " + s.sk.driver + " in " + s.sk.dAtt + ")" + (s.sk.rank ? " · #" + s.sk.rank + " skills" : ""));
+    else if (feed) out.push("No skills runs yet");
+    return out.join(" · ");
   }
   function rankText(a) {
     if (!a || a.rank === null) return "";
@@ -689,7 +710,7 @@
         list.appendChild(buildCard(t));
       });
     });
-    ORDER.forEach(function (n) { if (cards[n]) { paintSum(n); paintAI(n); } });
+    ORDER.forEach(function (n) { if (cards[n]) { paintSum(n); paintAI(n); paintAgentNotes(n, cards[n].agent); } });
     renderStrip(); sortCards(); applyFilter(); renderHero(); renderAIBoard();
   }
   function fetchLive() {
@@ -1046,6 +1067,9 @@
       a.w + "–" + a.l + "–" + a.t + " in " + a.m + " match" + (a.m > 1 ? "es" : "") + ", alliance avg " + Math.round(a.avg) + ", allowing " + Math.round(a.allowed) + "." + (a.rank ? " Ranked #" + a.rank + "." : ""),
       steady, pick
     ];
+    var sx = statsOf(num);
+    if (sx.ap !== null && a.m) parts.push(sx.ap / a.m >= 8 ? "Wins auton often (" + sx.ap + " auton pts)." : sx.ap ? "Some auton success (" + sx.ap + " auton pts)." : "No auton bonus yet.");
+    if (sx.sk && sx.sk.pAtt) parts.push(sx.sk.prog ? "Programming skills " + sx.sk.prog + ": has a working auton." : "Programming skills 0 so far: auton may be shaky.");
     if (a.m < 3) parts.push("Early read: only " + a.m + " match" + (a.m > 1 ? "es" : "") + " so far.");
     return parts.filter(Boolean).join(" ");
   }
