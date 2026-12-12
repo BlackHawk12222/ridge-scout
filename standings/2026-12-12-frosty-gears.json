@@ -1,436 +1,436 @@
 {
-  "eventCode": "RE-V5RC-26-5056",
-  "teams": [
+ "eventCode": "RE-V5RC-26-5056",
+ "teams": [
+  {
+   "number": "4149C",
+   "name": "Houston We Have a Problem",
+   "rank": 1,
+   "wins": 1,
+   "losses": 0,
+   "ties": 0,
+   "notes": []
+  },
+  {
+   "number": "30029B",
+   "name": "Code X",
+   "rank": 2,
+   "wins": 1,
+   "losses": 0,
+   "ties": 0,
+   "notes": [
     {
-      "number": "4149C",
-      "name": "Houston We Have a Problem",
-      "rank": 1,
-      "wins": 1,
-      "losses": 0,
-      "ties": 0,
-      "notes": []
-    },
-    {
-      "number": "30029B",
-      "name": "Code X",
-      "rank": 2,
-      "wins": 1,
-      "losses": 0,
-      "ties": 0,
-      "notes": [
-        {
-          "text": "Blue. Vertical mast with dual arms at the top, pneumatics likely (unsure). Seen holding stacked blue cones by the wall. Blue was at 52 in driver.",
-          "match": "Q2",
-          "at": "10:44 AM",
-          "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-        }
-      ]
-    },
-    {
-      "number": "1532C",
-      "name": "Abominable Snowmen",
-      "rank": 3,
-      "wins": 1,
-      "losses": 0,
-      "ties": 0,
-      "notes": [
-        {
-          "text": "Red. Angled arms plus a rear/upper arm. Looked tilted mid-match (contact, unsure). Ended locked up with 56721A in the center.",
-          "match": "Q1",
-          "at": "10:35 AM",
-          "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-        }
-      ]
-    },
-    {
-      "number": "9050E",
-      "name": "Galaxy",
-      "rank": 4,
-      "wins": 1,
-      "losses": 0,
-      "ties": 0,
-      "notes": [
-        {
-          "text": "Red. Tall triangular arm front and back (lift or flipper, unsure), tank drive. Ended parked on the left wall beside a stacked goal. No scoring seen.",
-          "match": "Q1",
-          "at": "10:35 AM",
-          "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-        }
-      ]
-    },
-    {
-      "number": "56721A",
-      "name": "Winging It",
-      "rank": 5,
-      "wins": 0,
-      "losses": 1,
-      "ties": 0,
-      "notes": [
-        {
-          "text": "Blue. Diagonal lift arm, tank drive. Ended wedged against 1532C in the center, not tipped.",
-          "match": "Q1",
-          "at": "10:35 AM",
-          "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-        }
-      ]
-    },
-    {
-      "number": "1532N",
-      "name": "North Stars",
-      "rank": 6,
-      "wins": 0,
-      "losses": 1,
-      "ties": 0,
-      "notes": [
-        {
-          "text": "Blue. Vertical mast/slide lift with a small claw at the top. Ended next to a goal with a cone on it (scoring inferred, unsure).",
-          "match": "Q1",
-          "at": "10:35 AM",
-          "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-        }
-      ]
-    },
-    {
-      "number": "7458F",
-      "name": "Arctic Knights",
-      "rank": 7,
-      "wins": 0,
-      "losses": 1,
-      "ties": 0,
-      "notes": []
-    },
-    {
-      "number": "5300F",
-      "name": "David and da Boyz",
-      "rank": 8,
-      "wins": 0,
-      "losses": 1,
-      "ties": 0,
-      "notes": [
-        {
-          "text": "Red. Low tank chassis, angled rear arm, side claw holding a red cone in auton. Red alliance was still at 0 at 1:37 of driver.",
-          "match": "Q2",
-          "at": "10:44 AM",
-          "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
-        }
-      ]
-    },
-    {
-      "number": "23811W",
-      "name": "Moon Knights",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "96671V",
-      "name": "Quad Aces",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821F",
-      "name": "Loading...",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821D",
-      "name": "Dazed & Confused",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "76151H",
-      "name": "Caffeination and Domination",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "30029C",
-      "name": "CodeMax",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "96671S",
-      "name": "Swiss Cheese",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9050C",
-      "name": "Gigabytes",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "96671T",
-      "name": "Tyrant",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "58072G",
-      "name": "The Mitochondria",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "58072J",
-      "name": "The Jaxckson 2/5",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821A",
-      "name": "Account Terminated",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "56721K",
-      "name": "RIDGE",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "5300C",
-      "name": "Goose Bumps",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "96671C",
-      "name": "Celestial",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821B",
-      "name": "Blizzard",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821C",
-      "name": "Chain Reaction",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "20973A",
-      "name": "C4SCADE",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "5300B",
-      "name": "Wall-E 2.0",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "57437A",
-      "name": "Relentless",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "5300A",
-      "name": "Twinkle Toes",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "96671H",
-      "name": "Hitmen",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "5300D",
-      "name": "FerdaMen",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "56721Z",
-      "name": "4 Radioactive Earthworms of Doom",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "5300E",
-      "name": "Shake n' Bake",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "76151M",
-      "name": "The Fantastic 7",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "76151A",
-      "name": "Iron Maniacs",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "1532B",
-      "name": "Eclipse",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821G",
-      "name": "Short Circut",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "96671A",
-      "name": "The Ultronians",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "20973B",
-      "name": "Bluetooth Disconnected",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9821E",
-      "name": "Expectations vs Reality",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "1532D",
-      "name": "Synergy",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9050A",
-      "name": "G-Force",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
-    },
-    {
-      "number": "9050B",
-      "name": "Gear Heads",
-      "rank": null,
-      "wins": null,
-      "losses": null,
-      "ties": null,
-      "notes": []
+     "text": "Blue. Vertical mast with dual arms at the top, pneumatics likely (unsure). Seen holding stacked blue cones by the wall. Blue was at 52 in driver.",
+     "match": "Q2",
+     "at": "10:44 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
     }
-  ],
-  "standingsUrl": "https://robotstatistics.com/event/ranking/65056",
-  "updatedAt": "2026-12-12T16:40:35.670Z"
+   ]
+  },
+  {
+   "number": "1532C",
+   "name": "Abominable Snowmen",
+   "rank": 3,
+   "wins": 1,
+   "losses": 0,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Red. Angled arms plus a rear/upper arm. Looked tilted mid-match (contact, unsure). Ended locked up with 56721A in the center.",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ]
+  },
+  {
+   "number": "9050E",
+   "name": "Galaxy",
+   "rank": 4,
+   "wins": 1,
+   "losses": 0,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Red. Tall triangular arm front and back (lift or flipper, unsure), tank drive. Ended parked on the left wall beside a stacked goal. No scoring seen.",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ]
+  },
+  {
+   "number": "56721A",
+   "name": "Winging It",
+   "rank": 5,
+   "wins": 0,
+   "losses": 1,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Blue. Diagonal lift arm, tank drive. Ended wedged against 1532C in the center, not tipped.",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ]
+  },
+  {
+   "number": "1532N",
+   "name": "North Stars",
+   "rank": 6,
+   "wins": 0,
+   "losses": 1,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Blue. Vertical mast/slide lift with a small claw at the top. Ended next to a goal with a cone on it (scoring inferred, unsure).",
+     "match": "Q1",
+     "at": "10:35 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ]
+  },
+  {
+   "number": "7458F",
+   "name": "Arctic Knights",
+   "rank": 7,
+   "wins": 0,
+   "losses": 1,
+   "ties": 0,
+   "notes": []
+  },
+  {
+   "number": "5300F",
+   "name": "David and da Boyz",
+   "rank": 8,
+   "wins": 0,
+   "losses": 1,
+   "ties": 0,
+   "notes": [
+    {
+     "text": "Red. Low tank chassis, angled rear arm, side claw holding a red cone in auton. Red alliance was still at 0 at 1:37 of driver.",
+     "match": "Q2",
+     "at": "10:44 AM",
+     "url": "https://www.youtube.com/watch?v=RV2-J4NPHww"
+    }
+   ]
+  },
+  {
+   "number": "1532B",
+   "name": "Eclipse",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "1532D",
+   "name": "Synergy",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "20973A",
+   "name": "C4SCADE",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "20973B",
+   "name": "Bluetooth Disconnected",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "23811W",
+   "name": "Moon Knights",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "30029C",
+   "name": "CodeMax",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "5300A",
+   "name": "Twinkle Toes",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "5300B",
+   "name": "Wall-E 2.0",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "5300C",
+   "name": "Goose Bumps",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "5300D",
+   "name": "FerdaMen",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "5300E",
+   "name": "Shake n' Bake",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "56721K",
+   "name": "RIDGE",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "56721Z",
+   "name": "4 Radioactive Earthworms of Doom",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "57437A",
+   "name": "Relentless",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "58072G",
+   "name": "The Mitochondria",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "58072J",
+   "name": "The Jaxckson 2/5",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "76151A",
+   "name": "Iron Maniacs",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "76151H",
+   "name": "Caffeination and Domination",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "76151M",
+   "name": "The Fantastic 7",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9050A",
+   "name": "G-Force",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9050B",
+   "name": "Gear Heads",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9050C",
+   "name": "Gigabytes",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "96671A",
+   "name": "The Ultronians",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "96671C",
+   "name": "Celestial",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "96671H",
+   "name": "Hitmen",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "96671S",
+   "name": "Swiss Cheese",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "96671T",
+   "name": "Tyrant",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "96671V",
+   "name": "Quad Aces",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821A",
+   "name": "Account Terminated",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821B",
+   "name": "Blizzard",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821C",
+   "name": "Chain Reaction",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821D",
+   "name": "Dazed & Confused",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821E",
+   "name": "Expectations vs Reality",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821F",
+   "name": "Loading...",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  },
+  {
+   "number": "9821G",
+   "name": "Short Circut",
+   "rank": null,
+   "wins": null,
+   "losses": null,
+   "ties": null,
+   "notes": []
+  }
+ ],
+ "standingsUrl": "https://robotstatistics.com/event/ranking/65056",
+ "updatedAt": "2026-12-12T16:46:15+00:00"
 }
