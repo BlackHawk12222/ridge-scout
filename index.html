@@ -345,6 +345,51 @@
         .x-hero .x-sq{min-height:72px !important}
         .x-dash{grid-template-columns:repeat(8,minmax(0,1fr)) !important}
       }
+
+      /* ===== AI analysis v2 ===== */
+      .x-aiboard{display:grid;gap:12px}
+      .x-ais{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
+      .x-ais__box{border-radius:16px;background:var(--fill-tertiary);border:1px solid var(--stroke-primary);padding:12px 14px;display:grid;gap:4px;align-content:start;min-width:0}
+      .x-ais__box>span{font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary)}
+      .x-ais__box>b{font-size:1.9rem;line-height:1;font-variant-numeric:tabular-nums}
+      .x-ais__box small{font-size:.78rem;color:var(--text-secondary)}
+      .x-ais__picks div{display:grid;gap:6px}
+      .x-ais__picks button{display:flex;align-items:center;gap:8px;font:inherit;font-weight:600;font-size:15px;color:inherit;background:var(--fill-primary-on);border:1px solid var(--stroke-primary);border-radius:10px;padding:6px 10px;cursor:pointer;text-align:left;min-height:36px}
+      .x-ais__picks i{font-style:normal;font-size:11px;font-weight:700;width:20px;height:20px;border-radius:50%;display:grid;place-content:center;background:#30a46c;color:#fff;flex:none}
+      .x-aif{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+      .x-aif button{flex:none;font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 14px;min-height:38px;border:1px solid var(--stroke-primary);background:transparent;color:var(--text-secondary);cursor:pointer}
+      .x-aif button[aria-selected="true"]{background:var(--fill-primary);color:var(--text-primary-on);border-color:transparent}
+      .x-aig{display:grid;gap:10px}
+      .x-aic{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;width:100%;padding:12px 14px;border-radius:16px;background:var(--fill-tertiary);border:1px solid transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+      .x-aic:hover{border-color:var(--stroke-primary)}
+      .x-aic.is-us{border-color:var(--fill-primary);box-shadow:inset 0 0 0 1px var(--fill-primary)}
+      .x-aic__rk{width:30px;height:30px;border-radius:9px;display:grid;place-content:center;font-size:13px;font-weight:700;background:var(--fill-primary-on);color:var(--text-secondary);font-variant-numeric:tabular-nums}
+      .x-aic__id{display:grid;min-width:0}
+      .x-aic__id b{font-size:16px;line-height:1.2}
+      .x-aic__id small{font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .x-aic__pts{font-size:24px;font-weight:700;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+      .x-aic__pts small{display:block;font-size:10px;font-weight:600;color:var(--text-secondary);letter-spacing:.03em;margin-top:2px}
+      .x-aic__bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--fill-primary-on);overflow:hidden}
+      .x-aic__bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3e63dd,#30a46c)}
+      .x-aic__row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+      .x-aic__chip{font-size:12px;color:var(--text-secondary);background:var(--fill-primary-on);border-radius:7px;padding:3px 7px;white-space:nowrap}
+      .x-aic__chip b{color:var(--text-primary);font-weight:600}
+      .x-tier{font-style:normal;font-size:12px;font-weight:700;border-radius:7px;padding:3px 8px;white-space:nowrap}
+      .x-tier--top{background:color-mix(in srgb,#30a46c 22%,transparent);color:#30a46c}
+      .x-tier--solid{background:color-mix(in srgb,#3e63dd 22%,transparent);color:#5b7cf0}
+      .x-tier--mid{background:color-mix(in srgb,#f5a524 20%,transparent);color:#d48806}
+      .x-tier--low,.x-tier--new{background:var(--fill-primary-on);color:var(--text-secondary)}
+      .x-aic__txt{grid-column:1/-1;margin:0;font-size:13.5px;line-height:1.4;color:var(--text-secondary)}
+      @media (min-width:700px){.x-aig{grid-template-columns:repeat(2,minmax(0,1fr))}.x-ais{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.x-ais__picks div{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media (min-width:1100px){.x-aig{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      /* ===== Site-wide polish ===== */
+      .x-teams{display:grid;gap:10px;align-items:start}
+      @media (min-width:900px){.x-teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .x-card{border:1px solid transparent;transition:border-color .15s}
+      .x-card:hover{border-color:var(--stroke-primary)}
+      .x-label{letter-spacing:.06em}
+      @media (min-width:641px){.x-sortsel{max-width:none !important;min-width:170px}}
+      @media (min-width:641px){.x-views{position:sticky;top:8px;z-index:20;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}}
     </style>
   </head>
   <body>
@@ -386,7 +431,7 @@
         </section>
 
         <section aria-labelledby="ai-h" id="aiSec">
-          <p class="x-label" id="ai-h">AI analysis · best estimated scorers first · updates after every match</p>
+          <p class="x-label" id="ai-h">AI analysis · ranked by estimated points per match · updates after every match</p>
           <div class="x-aiboard" id="aiBoard"></div>
         </section>
 
@@ -1329,17 +1374,76 @@
     el.textContent = h ? h + "h " + ("0" + mn).slice(-2) + "m" : mn + ":" + ("0" + sc).slice(-2);
   }
   // ---------- AI board ----------
+  var aiFilter = "all";
+  function aiTier(a) {
+    if (!a) return ["New", "new"];
+    return a.oprRank <= Math.ceil(a.of * 0.2) ? ["Top tier", "top"] : a.oprRank <= Math.ceil(a.of * 0.5) ? ["Solid", "solid"] : a.oprRank <= Math.ceil(a.of * 0.8) ? ["Middle", "mid"] : ["Low so far", "low"];
+  }
+  function aiVerdict(n) {
+    var a = AI[n]; if (!a) return "No matches yet. Fills in after its first match.";
+    var out = [], sx = statsOf(n);
+    if (a.oprRank <= Math.ceil(a.of * 0.25)) out.push("Strong alliance pick.");
+    else if (a.oprRank <= Math.ceil(a.of * 0.5)) out.push("Possible second pick.");
+    if (a.m >= 3) out.push(a.hi - a.lo <= Math.max(10, a.avg * 0.9) ? "Consistent." : "Swingy (" + a.lo + "–" + a.hi + ").");
+    if (sx.ap !== null && a.m) out.push(sx.ap / a.m >= 8 ? "Wins auton often." : sx.ap ? "Some auton wins." : "No auton bonus yet.");
+    if (sx.sk && sx.sk.pAtt && !sx.sk.prog) out.push("0 in prog skills.");
+    if (a.m < 3) out.push("Early read (" + a.m + " match" + (a.m > 1 ? "es" : "") + ").");
+    return out.join(" ");
+  }
+  function ourTeamsSet() {
+    var set = {};
+    MATCHES.forEach(function (m) { m.red.concat(m.blue).forEach(function (t) { set[t] = 1; }); });
+    return set;
+  }
   function renderAIBoard() {
     var box = $("aiBoard"); if (!box || !loaded) return;
     box.replaceChildren();
     var nums = ORDER.slice().sort(function (a, b) { return ((AI[b] || {}).opr ?? -1e9) - ((AI[a] || {}).opr ?? -1e9) || cmpNum(a, b); });
-    nums.forEach(function (n) {
-      var a = AI[n], r = document.createElement("button"); r.type = "button"; r.className = "x-airow" + (n === US ? " is-us" : "");
-      r.innerHTML = '<span class="x-airow__rk">' + (a ? "#" + a.oprRank : "–") + '</span><span class="x-airow__team">' + esc(n) + (a && a.rank ? ' <small style="color:var(--text-secondary);font-weight:500">· ranked #' + a.rank + "</small>" : "") + '</span><span class="x-airow__pts">' + (a ? Math.max(0, Math.round(a.opr)) + "<small>est. pts</small>" : "") + '</span><p class="x-airow__txt"></p>';
-      r.querySelector("p").textContent = aiText(n);
-      r.addEventListener("click", function () { jumpTo(n, false); });
-      box.append(r);
+    var rated = nums.filter(function (n) { return AI[n]; });
+    var max = rated.length ? Math.max.apply(null, rated.map(function (n) { return Math.max(1, AI[n].opr); })) : 1;
+    // summary
+    var sum = document.createElement("div"); sum.className = "x-ais";
+    var us = AI[US];
+    var picks = rated.filter(function (n) { return n !== US; }).slice(0, 3);
+    sum.innerHTML =
+      '<div class="x-ais__box"><span>Us · ' + esc(US) + '</span><b>' + (us ? "#" + us.oprRank : "–") + '</b><small>' + (us ? "of " + us.of + " · ≈" + Math.max(0, Math.round(us.opr)) + " pts/match" : "No matches yet") + "</small></div>" +
+      '<div class="x-ais__box x-ais__picks"><span>Top picks</span><div>' + (picks.length ? picks.map(function (n, i) { return '<button type="button" data-n="' + esc(n) + '"><i>' + (i + 1) + "</i>" + esc(n) + "</button>"; }).join("") : "<small>After first matches</small>") + "</div></div>";
+    [].forEach.call(sum.querySelectorAll("button[data-n]"), function (b) { b.addEventListener("click", function () { jumpTo(b.dataset.n, false); }); });
+    box.append(sum);
+    // filters
+    var f = document.createElement("div"); f.className = "x-aif"; f.setAttribute("role", "tablist");
+    [["all", "All teams"], ["top", "Top 10"], ["ours", "In our matches"]].forEach(function (o) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = o[1]; b.setAttribute("aria-selected", aiFilter === o[0] ? "true" : "false");
+      b.addEventListener("click", function () { aiFilter = o[0]; renderAIBoard(); });
+      f.append(b);
     });
+    box.append(f);
+    var ours = ourTeamsSet();
+    var show = nums.filter(function (n, i) { return aiFilter === "top" ? AI[n] && AI[n].oprRank <= 10 : aiFilter === "ours" ? ours[n] || n === US : true; });
+    var grid = document.createElement("div"); grid.className = "x-aig";
+    show.forEach(function (n) {
+      var a = AI[n], rec = teamRec(n), tier = aiTier(a), sx = statsOf(n);
+      var r = document.createElement("button"); r.type = "button"; r.className = "x-aic" + (n === US ? " is-us" : "");
+      var pts = a ? Math.max(0, Math.round(a.opr)) : null;
+      var chips = [];
+      chips.push(["Record", rec.w + "-" + rec.l + "-" + rec.t]);
+      if (rec.rank) chips.push(["Rank", "#" + rec.rank]);
+      if (a) chips.push(["Avg", String(Math.round(a.avg))]);
+      if (sx.ap !== null && rec.played) chips.push(["Auton", String(sx.ap)]);
+      if (sx.sk && (sx.sk.dAtt || sx.sk.pAtt)) chips.push(["Skills", String(sx.sk.driver + sx.sk.prog)]);
+      r.innerHTML =
+        '<span class="x-aic__rk">' + (a ? a.oprRank : "–") + "</span>" +
+        '<span class="x-aic__id"><b>' + esc(n) + (n === US ? " · us" : "") + "</b><small>" + esc(rec.name || "") + "</small></span>" +
+        '<span class="x-aic__pts">' + (pts === null ? "–" : pts) + "<small>est. pts</small></span>" +
+        '<span class="x-aic__bar"><i style="width:' + (a ? Math.max(4, Math.round(Math.max(0, a.opr) / max * 100)) : 0) + '%"></i></span>' +
+        '<span class="x-aic__row"><em class="x-tier x-tier--' + tier[1] + '">' + tier[0] + "</em>" + chips.map(function (c) { return '<span class="x-aic__chip">' + c[0] + " <b>" + esc(c[1]) + "</b></span>"; }).join("") + "</span>" +
+        '<p class="x-aic__txt"></p>';
+      r.querySelector("p").textContent = aiVerdict(n);
+      r.addEventListener("click", function () { jumpTo(n, false); });
+      grid.append(r);
+    });
+    if (!show.length) { var e = document.createElement("p"); e.className = "x-mb__note"; e.textContent = "Nothing here yet."; grid.append(e); }
+    box.append(grid);
   }
   // ---------- team cards ----------
   var list = $("teams");
