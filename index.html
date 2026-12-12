@@ -1976,7 +1976,8 @@
     }).subscribe();
   }
   setInterval(function () { if (!isOwner) load(); }, 20000);
-  setInterval(fetchLive, 60000); // live results fallback for everyone, owner included
+  setInterval(fetchLive, 15000); // live results for everyone, owner included (row refreshes every 2 min)
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) fetchLive(); });
   paintAuth();
   setTimeout(function () {
     if (loaded) return;
