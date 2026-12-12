@@ -157,7 +157,7 @@
           </div>
           <div class="x-top__side">
             <span class="x-save" id="saveStatus" aria-live="polite">Loading…</span>
-            <button class="x-btn" type="button" id="authBtn">Request edit</button>
+            <button class="x-btn" type="button" id="authBtn" hidden>Request edit</button>
           </div>
         </header>
 
@@ -567,7 +567,7 @@
   function idleStatus() {
     if (!loaded) return;
     if (owner) { if (!Object.keys(timers).length) setSave("Saved", "is-ok"); }
-    else setSave(editor && editor.status === "pending" ? "Waiting for approval" : "View only");
+    else setSave("Connecting…");
   }
   function paintAuth() {
     var pend = isOwner ? pendingList.length : 0;
@@ -578,10 +578,10 @@
   }
 
   // ---------- gate: viewers get the sign-in sheet ----------
-  function gate() { if (owner) return true; openAuth(); return false; }
+  function gate() { return owner; }
   document.addEventListener("focusin", function (e) {
     var el = e.target;
-    if (!owner && el && el.hasAttribute && el.hasAttribute("data-gate")) { el.blur(); openAuth(); }
+    if (!owner && el && el.hasAttribute && el.hasAttribute("data-gate")) { el.blur(); }
   });
 
   // ---------- saving ----------
@@ -1102,15 +1102,14 @@
     myUid = u ? u.id : "";
     isOwner = !!(u && String(u.email || "").toLowerCase() === OWNER);
     var done = function () {
-      owner = isOwner || !!(editor && editor.status === "approved");
+      owner = !!u; // Dec 12: anyone can edit, no request step
       if (owner && !isOwner && !authSheet.hidden) closeAuth();
       paintAuth();
       if (was !== owner && loaded) renderAll();
       if (isOwner) { loadRequests().then(approveFromLink); }
     };
     if (!u) { editor = null; done(); if (sb) sb.auth.signInAnonymously(); return; }
-    if (isOwner) { editor = null; done(); return; }
-    sb.from("editors").select("status,name").eq("uid", u.id).maybeSingle().then(function (r) { editor = r.data || null; done(); });
+    editor = null; done();
   }
   // Re-check approval while waiting, so an approved phone unlocks without a reload.
   setInterval(function () {
