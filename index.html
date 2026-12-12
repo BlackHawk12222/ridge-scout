@@ -746,8 +746,8 @@
   function setView(v) {
     document.body.dataset.view = v;
     [].forEach.call($("views").querySelectorAll("button"), function (x) { x.setAttribute("aria-selected", x.dataset.view === v ? "true" : "false"); });
-    if (v === "ai") renderAIBoard();
-    if (v === "next") renderHero();
+    if (!loaded || !ev()) return;
+    try { if (v === "ai") renderAIBoard(); if (v === "next") renderHero(); } catch (e) { console.error(e); }
   }
   // ---------- next match hero ----------
   var heroTarget = null;
@@ -758,7 +758,7 @@
     return new Date(+p[0], +p[1] - 1, +p[2], h, +t[2]);
   }
   function renderHero() {
-    var hero = $("hero"); if (!hero) return;
+    var hero = $("hero"); if (!hero || !loaded || !ev()) return;
     var nx = nextMatchIndex(), m = nx > -1 ? MATCHES[nx] : null;
     hero.replaceChildren(); heroTarget = null;
     if (!m) { hero.className = "x-hero x-hero--done"; hero.textContent = MATCHES.length ? "No more qualification matches. Nice work." : "No matches yet."; return; }
@@ -791,7 +791,7 @@
   }
   // ---------- AI board ----------
   function renderAIBoard() {
-    var box = $("aiBoard"); if (!box) return;
+    var box = $("aiBoard"); if (!box || !loaded) return;
     box.replaceChildren();
     var nums = ORDER.slice().sort(function (a, b) { return ((AI[b] || {}).opr ?? -1e9) - ((AI[a] || {}).opr ?? -1e9) || cmpNum(a, b); });
     nums.forEach(function (n) {
