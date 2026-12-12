@@ -197,8 +197,8 @@
       @media (max-width:420px){.x-hero__side{grid-template-columns:1fr;padding:8px;gap:6px}.x-sq{aspect-ratio:auto;min-height:52px}.x-hero__cd{font-size:24px}.x-hero__mid{min-width:84px;padding:8px 4px}}
       /* Next match = one-screen home on phones (no scrolling) */
       @media (max-width: 640px){
-        body[data-view="next"]{overflow:hidden;overscroll-behavior:none}
-        body[data-view="next"] .page{height:100dvh;overflow:hidden;padding-top:calc(env(safe-area-inset-top,0px) + 8px) !important;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px)) !important;display:flex;flex-direction:column}
+        html:has(body[data-view="next"]),body[data-view="next"]{overflow:hidden;overscroll-behavior:none;height:100%}
+        body[data-view="next"] .page{box-sizing:border-box;height:100dvh;max-height:100dvh;overflow:hidden;padding-top:calc(env(safe-area-inset-top,0px) + 8px) !important;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px)) !important;display:flex;flex-direction:column}
         body[data-view="next"] .main{flex:1;min-height:0;display:flex;flex-direction:column;gap:0}
         body[data-view="next"] #matchSec{flex:1;min-height:0;display:flex;flex-direction:column}
         body[data-view="next"] .x-top{margin-bottom:6px}
@@ -952,7 +952,19 @@
       });
       box.append(d);
     });
+    fitOnField();
   }
+  // on the phone home screen, drop on-field rows that don't fully fit (no scrolling)
+  function fitOnField() {
+    var box = $("onField"); if (!box) return;
+    [].forEach.call(box.children, function (c) { c.style.display = ""; });
+    if (document.body.dataset.view !== "next" || !matchMedia("(max-width: 640px)").matches) return;
+    requestAnimationFrame(function () {
+      var bottom = box.getBoundingClientRect().bottom;
+      [].slice.call(box.children).slice(1).forEach(function (c) { if (c.getBoundingClientRect().bottom > bottom + 1) c.style.display = "none"; });
+    });
+  }
+  addEventListener("resize", function () { try { fitOnField(); } catch (e) {} });
   function tickHero() {
     var el = $("heroCd"); if (!el) return;
     if (!heroTarget) { el.textContent = "Up next"; return; }
