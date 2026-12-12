@@ -178,6 +178,9 @@
       .x-airow__txt{grid-column:1/-1;font-size:14px;color:var(--text-secondary);margin:0}
       .x-airow.is-us{outline:2px solid var(--fill-primary)}
       .x-sortsel{max-width:150px}
+      .x-prev{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--fill-system-orange, #f59e0b);color:#fff;margin-left:6px;vertical-align:middle}
+      .x-prevbox{padding:10px 12px;border-radius:12px;background:var(--fill-tertiary);font-size:13px;display:grid;gap:6px}
+      .x-prevbox p{margin:0;white-space:pre-wrap}
       .x-onfield{display:grid;gap:8px;margin-bottom:16px}
       .x-of{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill-tertiary)}
       .x-of.is-now{outline:2px solid var(--fill-system-orange)}
@@ -243,6 +246,12 @@
                 <option value="rating">Sort: Rating</option>
                 <option value="rank">Sort: Rank</option>
                 <option value="ai">Sort: AI score</option>
+              </select>
+              <select class="x-input x-sortsel" id="showSel" aria-label="Show teams">
+                <option value="all">Show: All</option>
+                <option value="todo">Show: Not scouted here</option>
+                <option value="old">Show: Needs update</option>
+                <option value="done">Show: Scouted here</option>
               </select>
               <span class="x-count" id="count"></span>
             </div>
@@ -321,8 +330,9 @@
   ]};
   var GROUPS = [
     { name: "Drive", tags: ["Tank", "X-drive/holonomic", "Fast", "Slow", "Pushy/strong"] },
-    { name: "Mechanism", tags: ["Claw bot", "Intake", "Lift", "DR4B", "Cascade lift", "Linear slide", "Pneumatics", "Roller"] },
-    { name: "Play", tags: ["Auton works", "No auton", "Good driver", "Defense bot", "Scores a lot", "Breaks down", "Tips over"] }
+    { name: "Mechanism", tags: ["Toggle flipper", "Claw", "Intake", "Lift", "Cascade lift", "DR4B", "Cup grabber", "Pneumatics"] },
+    { name: "Scoring", tags: ["Stacks pins", "Stacks cups", "Tall center goal", "Flips toggles", "Uses loaders", "Parks midfield"] },
+    { name: "Play", tags: ["Auton works", "Auton win point", "No auton", "Good driver", "Defense bot", "Scores a lot", "Breaks down", "Tips over"] }
   ];
   var TAG_ORDER = [].concat.apply([], GROUPS.map(function (g) { return g.tags; }));
   var $ = function (id) { return document.getElementById(id); };
@@ -538,6 +548,20 @@
     ORDER.forEach(function (t) { if (!teamsOf(e.id)[t]) teamsOf(e.id)[t] = blank(); });
   }
   function T(num) { return teamsOf(cur)[num]; }
+  // notes this team got at an earlier event (newest first) - robots change, so flag them
+  function prevNotes(num) {
+    var e = ev(); if (!e) return null;
+    var d0 = evDate(e) || "9999", best = null;
+    Object.keys(notes).forEach(function (id) {
+      if (id === cur || !events[id]) return;
+      var t = notes[id][num]; if (!t || !hasNotes(t)) return;
+      var d = evDate(events[id]) || "";
+      if (d > d0) return;
+      if (!best || d > best.date) best = { id: id, date: d, t: t, name: String(events[id].name || id).split(" · ")[0] };
+    });
+    return best;
+  }
+  function needsUpdate(num) { return !hasNotes(T(num)) && !!prevNotes(num); }
 
   // ---------- live VEX results ----------
   function curLive() { var L = cur && LIVE[cur]; return L && Array.isArray(L.matches) && L.matches.length ? L : null; }
@@ -1058,6 +1082,28 @@
     var aiP = document.createElement("p"); aiP.className = "x-msg"; aiP.style.margin = "0";
     aiGrp.appendChild(aiP);
     body.appendChild(aiGrp);
+    var pv = prevNotes(num);
+    if (pv) {
+      var pg = document.createElement("div"); pg.className = "x-group";
+      pg.innerHTML = '<p class="x-label" style="margin:0">From ' + esc(pv.name) + (pv.date ? " (" + esc(pv.date) + ")" : "") + " · robot may have changed</p>";
+      var pb = document.createElement("div"); pb.className = "x-prevbox";
+      var bits = [];
+      if (pv.t.rating) bits.push("★".repeat(pv.t.rating));
+      if (pv.t.pick) bits.push("Pick");
+      if (pv.t.tags.length) bits.push(pv.t.tags.join(", "));
+      var lines = [bits.join(" · ")].concat(pv.t.text ? [pv.t.text] : []).concat(pv.t.notes.map(function (n) { return "• " + n.text; })).filter(Boolean);
+      lines.forEach(function (l) { var q = document.createElement("p"); q.textContent = l; pb.append(q); });
+      if (!hasNotes(t)) {
+        var cp = document.createElement("button"); cp.type = "button"; cp.className = "x-btn"; cp.textContent = "Same robot · copy notes";
+        cp.addEventListener("click", function () {
+          if (!gate()) return;
+          t.tags = pv.t.tags.map(function (g) { return g === "Claw bot" ? "Claw" : g; }).filter(function (g) { return TAG_ORDER.indexOf(g) > -1; }); t.rating = pv.t.rating; t.pick = pv.t.pick;
+          t.text = pv.t.text; changed(num, false); refreshCard(num); setOpen(num, true);
+        });
+        pb.append(cp);
+      }
+      pg.append(pb); body.appendChild(pg);
+    }
 
     var fgrp = document.createElement("div");
     fgrp.className = "x-group";
@@ -1088,7 +1134,7 @@
     var mm = withUs(num).map(function (x) { return x.m.q + " " + x.role; }).join(" · ");
     var tags = t.tags.map(function (g) { return '<span class="chip">' + esc(g) + "</span>"; }).join("");
     c.sum.innerHTML =
-      '<span class="x-card__num">' + esc(num + (a && a.name ? " · " + a.name : "")) + (t.pick ? ' <span class="dot" style="margin:0">Pick</span>' : "") + "</span>" +
+      '<span class="x-card__num">' + esc(num + (a && a.name ? " · " + a.name : "")) + (t.pick ? ' <span class="dot" style="margin:0">Pick</span>' : "") + (needsUpdate(num) ? '<span class="x-prev" title="Has notes from an earlier event. The robot may have changed.">' + esc(prevNotes(num).name) + " notes · update</span>" : "") + "</span>" +
       '<span class="x-card__stars" aria-label="' + (t.rating ? t.rating + " of 5 stars" : "Not rated") + '">' + starsHtml(t.rating) + "</span>" +
       '<span class="x-card__meta">' + esc([rank, mm, a && a.notes.length ? a.notes.length + " stream note" + (a.notes.length > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || (isFrosty(ev()) ? "No verified result yet" : "Not in our matches")) + (t.notes.length ? " · " + t.notes.length + " note" + (t.notes.length > 1 ? "s" : "") : "") + "</span>" +
       '<span class="x-card__tags">' + tags + "</span>";
@@ -1130,7 +1176,7 @@
   }
 
   // ---------- sort & filter ----------
-  var sortMode = "next", query = "";
+  var sortMode = "next", query = "", showMode = "all";
   function nextKey(num) {
     var ms = withUs(num);
     if (!ms.length) return 1000;
@@ -1158,9 +1204,10 @@
     ORDER.forEach(function (n) {
       var t = T(n);
       var a = agentTeam(n);
-      var hit = !q || n.toLowerCase().indexOf(q) > -1 || (a && a.name.toLowerCase().indexOf(q) > -1) ||
+      var sm = showMode === "all" || (showMode === "todo" && !hasNotes(t)) || (showMode === "old" && needsUpdate(n)) || (showMode === "done" && hasNotes(t));
+      var hit = sm && (!q || n.toLowerCase().indexOf(q) > -1 || (a && a.name.toLowerCase().indexOf(q) > -1) ||
         t.tags.some(function (g) { return g.toLowerCase().indexOf(q) > -1; }) ||
-        (t.pick && "pick".indexOf(q) === 0);
+        (t.pick && "pick".indexOf(q) === 0));
       cards[n].el.hidden = !hit;
       if (hit) shown++;
     });
@@ -1174,7 +1221,7 @@
     });
     select.disabled = !shown;
     $("empty").hidden = shown > 0;
-    $("empty").textContent = ORDER.length ? "No teams match that filter." : "No teams yet.";
+    $("empty").textContent = !ORDER.length ? "No teams yet." : showMode === "todo" ? "Every team has notes here. Nice." : showMode === "old" ? "No teams left to update." : "No teams match that filter.";
     $("count").textContent = shown + (shown === ORDER.length ? " teams" : " of " + ORDER.length);
   }
   function jumpTo(num, focusQuick) {
@@ -1484,6 +1531,7 @@
   });
   setInterval(pullAgentFeed, 60000);
   $("sortSel").addEventListener("change", function () { sortMode = this.value; sortCards(); });
+  $("showSel").addEventListener("change", function () { showMode = this.value; applyFilter(); });
   $("views").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]"); if (b) setView(b.dataset.view);
   });
