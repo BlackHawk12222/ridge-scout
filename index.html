@@ -1120,7 +1120,10 @@
     fgrp.appendChild(area);
     body.appendChild(fgrp);
 
-    sum.addEventListener("click", function () { setOpen(num, body.hidden); });
+    sum.addEventListener("click", function () {
+      var opening = body.hidden; setOpen(num, opening);
+      if (opening) { var r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) el.scrollIntoView({ block: "start" }); }
+    });
     el.appendChild(sum);
     el.appendChild(body);
     cards[num] = { el: el, sum: sum, body: body, area: area, qin: qin, agent: agent, ai: aiGrp, aiP: aiP };
@@ -1141,6 +1144,7 @@
   }
   function setOpen(num, open) {
     var c = cards[num];
+    if (open) Object.keys(cards).forEach(function (k) { if (k !== num && !cards[k].body.hidden) { cards[k].body.hidden = true; cards[k].sum.setAttribute("aria-expanded", "false"); } });
     c.body.hidden = !open;
     c.sum.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) grow(c.area);
