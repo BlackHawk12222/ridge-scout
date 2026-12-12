@@ -1008,11 +1008,12 @@
     }
     var away = m ? matchesAway(m.q) : null;
     var L = curLive(), r = L && L.rankings && L.rankings[US], s = ourStats(), sx = statsOf(US);
-    var w = r ? r.w || 0 : s.w, l = r ? r.l || 0 : s.l, tt = r ? r.t || 0 : s.t;
+    var ur = teamRec(US), w = ur.w, l = ur.l, tt = ur.t;
+    if (ur.rank) r = { rank: ur.rank };
     // row 1 (always shown)
     tile("Matches away", away === null ? "–" : away === 0 ? "Now" : String(away), away === 0 ? "Head to the field" : away !== null && away <= 2 ? "Go to queue" : m ? "until " + m.q : "", away !== null && away <= 2);
-    tile("Record", w + "-" + l + "-" + tt, s.n + " played");
-    tile("Rank", r && r.rank ? "#" + r.rank : "–", r && r.rank ? "of " + Object.keys(L.rankings).length : "Not ranked yet");
+    tile("Record", w + "-" + l + "-" + tt, (w + l + tt) + " played");
+    tile("Rank", r && r.rank ? "#" + r.rank : "–", r && r.rank && L && L.rankings ? "of " + Object.keys(L.rankings).length : r && r.rank ? "" : "Not ranked yet");
     tile("Points scored", String(s.pts), s.n ? "avg " + Math.round(s.pts / s.n) : "No matches yet");
     // row 2 (hidden on short phones)
     tile("High score", s.n ? String(s.hi) : "–", "");
@@ -1076,7 +1077,7 @@
     el.textContent = h ? h + "h " + ("0" + mn).slice(-2) + "m" : mn + ":" + ("0" + sc).slice(-2);
   }
   // ---------- match detail ----------
-  var mOpen = null, mTimer = null;
+  var mOpen = null, mTimer = null, mEta = null;
   function closeMatch() { $("mSheet").hidden = true; document.body.style.overflow = ""; mOpen = null; clearInterval(mTimer); }
   function openMatch(q) { mOpen = q; $("mSheet").hidden = false; document.body.style.overflow = "hidden"; paintMatch(); clearInterval(mTimer); mTimer = setInterval(tickMatch, 1000); $("mSheet").scrollTop = 0; }
   function findMatch(q) {
@@ -1223,11 +1224,12 @@
     if (!tips.length) tips.push("Not enough seen yet. Scout these teams on the stream and tag them in Notes; tips fill in from tags like Defense bot, No auton, Slow, Breaks down.");
     tips.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.append(li); });
     st.append(ul); box.append(st);
+    mEta = etaDate(m);
     tickMatch();
   }
   function tickMatch() {
     var el = $("mCd"); if (!el || !mOpen) return;
-    var m = findMatch(mOpen), d = m && etaDate(m);
+    var m = findMatch(mOpen), d = mEta;
     if (!d) { el.textContent = "TBA"; return; }
     var s = Math.round((d - Date.now()) / 1000);
     if (s <= 0) { var aw0 = matchesAway(m.q); el.textContent = aw0 ? "~" + aw0 * 7 + " min" : "Now"; return; }
