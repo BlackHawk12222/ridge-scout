@@ -168,6 +168,14 @@
       .x-hero__field{font-size:13px;font-weight:600}
       .x-hero__time{font-size:12px;color:var(--text-secondary)}
       .x-hero--done{display:block;padding:20px;text-align:center;color:var(--text-secondary)}
+      .x-dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-4px 0 18px}
+      .x-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;color:inherit;border:1px solid var(--stroke-primary);border-radius:16px;background:var(--fill-tertiary);padding:12px 14px;min-height:76px}
+      button.x-tile{cursor:pointer}button.x-tile:active{transform:scale(.97)}
+      .x-tile b{font-size:1.6rem;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+      .x-tile span{font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary)}
+      .x-tile small{font-size:.8rem;color:var(--text-secondary)}
+      .x-tile.is-hot{border-color:#e5484d;background:color-mix(in srgb,#e5484d 12%,transparent)}
+      .x-tile.is-hot b{color:#e5484d}
       /* phone-first layout */
       @media (max-width: 640px){
         .x-views{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;border-radius:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--fill-primary-on) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--stroke-primary)}
@@ -237,10 +245,11 @@
         </div>
 
         <section aria-labelledby="m-h" id="matchSec">
-          <p class="x-label">On the field now</p>
-          <div class="x-onfield" id="onField"></div>
           <p class="x-label">Our next match</p>
           <div class="x-hero" id="hero"></div>
+          <div class="x-dash" id="dash"></div>
+          <p class="x-label">On the field now</p>
+          <div class="x-onfield" id="onField"></div>
           <p class="x-label" id="m-h">Our matches</p>
           <div class="x-strip" id="strip"></div>
         </section>
@@ -816,7 +825,7 @@
     var hero = $("hero"); if (!hero || !loaded || !ev()) return;
     var nx = nextMatchIndex(), m = nx > -1 ? MATCHES[nx] : null;
     hero.replaceChildren(); heroTarget = null;
-    if (!m) { renderOnField(); hero.className = "x-hero x-hero--done"; hero.textContent = MATCHES.length ? "No more qualification matches. Nice work." : "No matches yet."; return; }
+    if (!m) { renderOnField(); renderDash(null); hero.className = "x-hero x-hero--done"; hero.textContent = MATCHES.length ? "No more qualification matches. Nice work." : "No matches yet."; return; }
     hero.className = "x-hero";
     var usRed = m.red.indexOf(US) > -1;
     function side(color, teams, mine) {
@@ -834,7 +843,40 @@
     mid.innerHTML = '<span class="x-hero__q">' + esc(m.q) + '</span><span class="x-hero__cd" id="heroCd">–</span><span class="x-hero__field">' + esc(m.field || "Field TBA") + '</span><span class="x-hero__time">' + esc(m.time || "") + "</span>";
     hero.append(side(usRed ? "red" : "blue", usRed ? m.red : m.blue, true), mid, side(usRed ? "blue" : "red", usRed ? m.blue : m.red, false));
     heroTarget = matchDate(m);
-    tickHero(); renderOnField();
+    tickHero(); renderOnField(); renderDash(m);
+  }
+  function renderDash(m) {
+    var box = $("dash"); if (!box) return;
+    box.replaceChildren();
+    if (!m) { box.hidden = true; return; }
+    box.hidden = false;
+    function tile(label, big, sub, onTap, hot) {
+      var t = document.createElement(onTap ? "button" : "div");
+      if (onTap) { t.type = "button"; t.addEventListener("click", onTap); }
+      t.className = "x-tile" + (hot ? " is-hot" : "");
+      t.innerHTML = "<span>" + esc(label) + "</span><b>" + esc(big) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "");
+      box.append(t);
+    }
+    // matches until ours
+    var all = allMatchesNow(), cur = -1, now = Date.now(), ours = -1;
+    all.forEach(function (x, i) { if (x.started) cur = i; if (ours < 0 && x.q === m.q) ours = i; });
+    if (cur < 0) all.forEach(function (x, i) { var d = matchDate(x); if (d && d.getTime() <= now) cur = i; });
+    var away = ours > -1 ? ours - Math.max(cur, 0) : null;
+    if (away !== null) away = Math.max(away, 0);
+    tile("Matches away", away === null ? "–" : away === 0 ? "Now" : String(away), away === 0 ? "Head to the field" : away !== null && away <= 2 ? "Go to queue" : "until " + m.q, null, away !== null && away <= 2);
+    // record + rank
+    var L = curLive(), r = L && L.rankings && L.rankings[US];
+    var w = 0, l = 0, tt = 0;
+    MATCHES.forEach(function (x) { var s2 = scoreText(x); if (/^W/.test(s2)) w++; else if (/^L/.test(s2)) l++; else if (/^T/.test(s2)) tt++; });
+    if (r) { w = r.w || 0; l = r.l || 0; tt = r.t || 0; }
+    tile("Record", w + "-" + l + "-" + tt, r && r.rank ? "Rank #" + r.rank : "Not ranked yet");
+    // scouted in next match
+    var others = m.red.concat(m.blue).filter(function (n) { return n !== US; });
+    var todo = others.filter(function (n) { var t = T(n); return !(t && hasNotes(t)); });
+    tile("Next match scouted", (others.length - todo.length) + " of " + others.length, todo.length ? "Tap to scout " + todo[0] : "All set", todo.length ? function () { jumpTo(todo[0], true); } : null, false);
+    // our matches left
+    var left = MATCHES.filter(function (x, i) { return i >= nextMatchIndex(); }).length;
+    tile("Our matches left", String(left), MATCHES.length + " total");
   }
   function allMatchesNow() {
     var L = curLive(), e = ev();
