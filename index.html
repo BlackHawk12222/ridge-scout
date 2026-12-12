@@ -921,6 +921,18 @@
     var h = +t[1] % 12 + (/p/i.test(t[3] || "") ? 12 : 0), p = d.split("-");
     return new Date(+p[0], +p[1] - 1, +p[2], h, +t[2]);
   }
+  // the event runs late: push each scheduled time by how far behind the match on the field is
+  function etaDate(m) {
+    var d = matchDate(m); if (!d) return null;
+    var all = allMatchesNow(), cur = -1;
+    all.forEach(function (x, i) { if (x.started) cur = i; });
+    if (cur < 0) return d;
+    var c = all[cur], cm = (ev().matches || []).find(function (x) { return x[0] === c.q; });
+    var cd = matchDate(cm ? { time: cm[1] } : c);
+    if (!cd) return d;
+    var late = Math.max(0, Date.now() - cd.getTime());
+    return new Date(d.getTime() + late);
+  }
   function renderHero() {
     var hero = $("hero"); if (!hero || !loaded || !ev()) return;
     var nx = nextMatchIndex(), m = nx > -1 ? MATCHES[nx] : null;
@@ -943,7 +955,7 @@
     mid.addEventListener("click", function () { openMatch(m.q); });
     mid.innerHTML = '<span class="x-hero__q">' + esc(m.q) + '</span><span class="x-hero__cd" id="heroCd">–</span><span class="x-hero__field">' + esc(m.field || "Field TBA") + '</span><span class="x-hero__time">' + esc(m.time || "") + '</span><span class="x-hero__more">Match info ›</span>';
     hero.append(side(usRed ? "red" : "blue", usRed ? m.red : m.blue, true), mid, side(usRed ? "blue" : "red", usRed ? m.blue : m.red, false));
-    heroTarget = matchDate(m);
+    heroTarget = etaDate(m);
     tickHero(); renderOnField(); renderDash(m);
   }
   function ourStats() {
@@ -1079,8 +1091,13 @@
   function teamTags(n) { var t = T(n); return t ? t.tags : []; }
   function teamRec(n) {
     var L = curLive(), r = L && L.rankings && L.rankings[n], a = agentTeam(n) || {}, ai = AI[n] || null, sx = statsOf(n);
-    var w = r ? r.w || 0 : a.wins, l = r ? r.l || 0 : a.losses, t = r ? r.t || 0 : a.ties;
-    var played = w == null ? 0 : w + (l || 0) + (t || 0);
+    var srcs = [];
+    if (r) srcs.push([r.w || 0, r.l || 0, r.t || 0]);
+    if (a.wins != null) srcs.push([a.wins || 0, a.losses || 0, a.ties || 0]);
+    if (ai) srcs.push([ai.w, ai.l, ai.t]);
+    srcs.sort(function (x, y) { return (y[0] + y[1] + y[2]) - (x[0] + x[1] + x[2]); });
+    var best = srcs[0] || [0, 0, 0], w = best[0], l = best[1], t = best[2];
+    var played = w + l + t;
     return { n: n, name: a.name || "", w: w, l: l, t: t, played: played, rank: r && r.rank || a.rank || null, of: L && L.rankings ? Object.keys(L.rankings).length : null,
       ap: sx.ap, sp: sx.sp, sk: sx.sk, ai: ai, tags: teamTags(n), notes: a.notes || [] };
   }
@@ -1210,10 +1227,10 @@
   }
   function tickMatch() {
     var el = $("mCd"); if (!el || !mOpen) return;
-    var m = findMatch(mOpen), d = m && matchDate(m);
+    var m = findMatch(mOpen), d = m && etaDate(m);
     if (!d) { el.textContent = "TBA"; return; }
     var s = Math.round((d - Date.now()) / 1000);
-    if (s <= 0) { el.textContent = "Now"; return; }
+    if (s <= 0) { var aw0 = matchesAway(m.q); el.textContent = aw0 ? "~" + aw0 * 7 + " min" : "Now"; return; }
     var h = Math.floor(s / 3600), mn = Math.floor(s % 3600 / 60), sc = s % 60;
     el.textContent = h ? h + "h " + ("0" + mn).slice(-2) + "m" : mn + ":" + ("0" + sc).slice(-2);
   }
