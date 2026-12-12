@@ -333,18 +333,6 @@
         #upNext{grid-template-columns:1fr 1fr}
         #upNext .x-of:only-child{grid-column:1/-1}
       }
-      /* laptops: hero and "Then us" side by side, stats across the bottom */
-      @media (min-width:1000px){
-        #matchSec{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;align-items:start}
-        #matchSec>*{grid-column:1/-1}
-        #matchSec>.x-lbl-next{grid-column:1;grid-row:1}
-        #matchSec>#hero{grid-column:1;grid-row:2;margin-bottom:20px}
-        #matchSec>.x-lbl-up{grid-column:2;grid-row:1}
-        #matchSec>#upNext{grid-column:2;grid-row:2;grid-template-columns:1fr;margin:0 0 20px}
-        #upNext .x-of:only-child{grid-column:auto}
-        .x-hero .x-sq{min-height:72px !important}
-        .x-dash{grid-template-columns:repeat(8,minmax(0,1fr)) !important}
-      }
 
       /* ===== AI analysis v2 ===== */
       .x-aiboard{display:grid;gap:12px}
@@ -416,6 +404,37 @@
       .x-of{border-radius:16px !important;border:1px solid transparent}
       .x-of.is-tap:hover{border-color:var(--stroke-primary)}
       @media (max-width:640px){body[data-view="next"] .x-tile{align-items:flex-start !important;text-align:left !important;padding:8px 9px !important}body[data-view="next"] .x-tile span{font-size:.62rem !important}body[data-view="next"] .x-tile b{font-size:1.2rem !important}}
+
+      /* ===== Laptop layout (1000px+) ===== */
+      .x-colL,.x-colR{display:contents}
+      @media (min-width:1000px){
+        .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:24px;align-items:center}
+        .main>*{grid-column:1/-1}
+        .main>.x-top{grid-column:1;margin:0}
+        .main>.x-evrow{grid-column:2}
+        .x-views{margin:12px 0 20px;max-width:520px;top:12px}
+        #matchSec:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+        .x-colL,.x-colR{display:flex;flex-direction:column;min-width:0}
+        .x-colR{position:sticky;top:84px}
+        .x-colL .x-hero{margin-bottom:24px}
+        .x-colL .x-dash{grid-template-columns:repeat(4,minmax(0,1fr)) !important;margin:0}
+        .x-hero{min-height:300px}
+        .x-hero .x-sq{min-height:84px !important;font-size:22px}
+        .x-hero__cd{font-size:48px !important}
+        .x-hero__mid{min-width:190px !important}
+        #upNext{grid-template-columns:1fr !important;margin:0 0 20px}
+        .x-strip{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:calc(100vh - 140px);margin:0;padding:0 4px 0 0;scroll-snap-type:y proximity;scrollbar-width:thin}
+        .x-match{width:auto;border-radius:16px;padding:12px;border:1px solid transparent}
+        .x-match:hover{border-color:var(--stroke-primary)}
+        .x-match.is-next{box-shadow:none;border-color:var(--fill-primary)}
+        .x-team{border-radius:10px}
+        .x-tools{grid-template-columns:auto minmax(0,1.4fr) minmax(0,1.2fr);align-items:center;column-gap:10px}
+        .x-tools .x-finders{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+        .x-tools .x-sortrow{display:flex !important}
+        .x-aig{grid-template-columns:repeat(3,minmax(0,1fr))}
+      }
+      @media (min-width:1400px){.x-teams{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media (max-width:999px){#matchSec{display:flex;flex-direction:column}.x-lbl-next{order:1}#hero{order:2}.x-lbl-up{order:3}#upNext{order:4}.x-lbl-st{order:5}#dash{order:6}#onField{order:7}#m-h{order:8}#strip{order:9}}
     </style>
   </head>
   <body>
@@ -445,15 +464,19 @@
         </div>
 
         <section aria-labelledby="m-h" id="matchSec">
+          <div class="x-colL">
           <p class="x-label x-lbl-next">Our next match</p>
           <div class="x-hero" id="hero"></div>
-          <p class="x-label x-lbl-up">Then us</p>
-          <div class="x-onfield" id="upNext"></div>
           <p class="x-label x-lbl-st">Our day so far</p>
           <div class="x-dash" id="dash"></div>
+          </div>
+          <div class="x-colR">
+          <p class="x-label x-lbl-up">Then us</p>
+          <div class="x-onfield" id="upNext"></div>
           <div class="x-onfield" id="onField" hidden></div>
           <p class="x-label" id="m-h">Our matches</p>
           <div class="x-strip" id="strip"></div>
+          </div>
         </section>
 
         <section aria-labelledby="ai-h" id="aiSec">
@@ -1059,7 +1082,7 @@
       });
       strip.appendChild(card);
     });
-    if (nx > 0) strip.scrollLeft = strip.children[nx].offsetLeft - strip.children[0].offsetLeft;
+    if (nx > 0) { strip.scrollLeft = strip.children[nx].offsetLeft - strip.children[0].offsetLeft; strip.scrollTop = strip.children[nx].offsetTop - strip.children[0].offsetTop; }
     refreshDots();
   }
   function refreshDots() {
