@@ -390,6 +390,32 @@
       .x-label{letter-spacing:.06em}
       @media (min-width:641px){.x-sortsel{max-width:none !important;min-width:170px}}
       @media (min-width:641px){.x-views{position:sticky;top:8px;z-index:20;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}}
+
+      /* ===== Next match + Notes in the AI-card style ===== */
+      .x-card{border-radius:16px !important}
+      .x-card__sum{grid-template-columns:auto minmax(0,1fr) auto !important;align-items:center;gap:8px 12px !important;padding:12px 14px !important}
+      .x-nc__id{display:grid !important;min-width:0;font:inherit !important}
+      .x-nc__id b{font-size:16px;line-height:1.2;display:flex;align-items:center;gap:6px}
+      .x-nc__id small{font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .x-nc__row{grid-column:1/-1;display:flex !important;flex-wrap:wrap;gap:5px;font:inherit !important}
+      .x-nc__row .x-prev{margin:0}
+      .x-nc__m{font-size:12px;font-weight:600;border-radius:7px;padding:3px 7px;white-space:nowrap}
+      .x-nc__m--p{background:color-mix(in srgb,#30a46c 20%,transparent);color:#30a46c}
+      .x-nc__m--o{background:color-mix(in srgb,#e5484d 20%,transparent);color:#f2555a}
+      .x-nc__tag{font-size:12px;border-radius:7px;padding:3px 7px;border:1px solid var(--stroke-primary);color:var(--text-secondary);white-space:nowrap}
+      .x-card__tags{gap:5px !important}
+      .x-nc__pick{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#30a46c;color:#fff}
+      .x-card__stars{font-size:14px !important}
+      .x-tools{border-radius:0 0 16px 16px}
+      .x-tools .x-input,.x-tools select{border-radius:12px}
+      /* Next match */
+      .x-hero{background:var(--fill-tertiary);border-color:var(--stroke-primary) !important}
+      .x-tile{border-radius:16px !important;align-items:flex-start !important;text-align:left !important;gap:2px !important}
+      .x-tile span{font-size:.68rem !important;letter-spacing:.05em !important;white-space:nowrap}
+      .x-tile b{font-variant-numeric:tabular-nums}
+      .x-of{border-radius:16px !important;border:1px solid transparent}
+      .x-of.is-tap:hover{border-color:var(--stroke-primary)}
+      @media (max-width:640px){body[data-view="next"] .x-tile{align-items:flex-start !important;text-align:left !important;padding:8px 9px !important}body[data-view="next"] .x-tile span{font-size:.62rem !important}body[data-view="next"] .x-tile b{font-size:1.2rem !important}}
     </style>
   </head>
   <body>
@@ -1148,14 +1174,14 @@
     var ur = teamRec(US), w = ur.w, l = ur.l, tt = ur.t;
     if (ur.rank) r = { rank: ur.rank };
     // row 1 (always shown)
-    tile("Matches away", away === null ? "–" : away === 0 ? "Now" : String(away), away === 0 ? "Head to the field" : away !== null && away <= 2 ? "Go to queue" : m ? "until " + m.q : "", away !== null && away <= 2);
+    tile("Away", away === null ? "–" : away === 0 ? "Now" : String(away), away === 0 ? "Head to the field" : away !== null && away <= 2 ? "Go to queue" : m ? "until " + m.q : "", away !== null && away <= 2);
     tile("Record", w + "-" + l + "-" + tt, (w + l + tt) + " played");
     tile("Rank", r && r.rank ? "#" + r.rank : "–", r && r.rank && L && L.rankings ? "of " + Object.keys(L.rankings).length : r && r.rank ? "" : "Not ranked yet");
-    tile("Points scored", String(s.pts), s.n ? "avg " + Math.round(s.pts / s.n) : "No matches yet");
+    tile("Scored", String(s.pts), s.n ? "avg " + Math.round(s.pts / s.n) : "No matches yet");
     // row 2 (hidden on short phones)
-    tile("High score", s.n ? String(s.hi) : "–", "");
-    tile("Points allowed", s.n ? String(s.against) : "–", s.n ? "avg " + Math.round(s.against / s.n) : "");
-    tile("Auton pts", sx.ap === null ? "–" : String(sx.ap), "");
+    tile("High", s.n ? String(s.hi) : "–", "");
+    tile("Allowed", s.n ? String(s.against) : "–", s.n ? "avg " + Math.round(s.against / s.n) : "");
+    tile("Auton", sx.ap === null ? "–" : String(sx.ap), "");
     tile("Skills", sx.sk && (sx.sk.dAtt || sx.sk.pAtt) ? String(sx.sk.driver + sx.sk.prog) : "–", sx.sk && sx.sk.rank ? "#" + sx.sk.rank + " skills" : "");
   }
   function allMatchesNow() {
@@ -1711,13 +1737,18 @@
 
   function paintSum(num) {
     var t = T(num), c = cards[num];
-    var a = agentTeam(num), rank = rankText(a);
-    var mm = withUs(num).map(function (x) { return x.m.q + " " + x.role; }).join(" · ");
-    var tags = t.tags.map(function (g) { return '<span class="chip">' + esc(g) + "</span>"; }).join("");
+    var a = agentTeam(num), rec = teamRec(num);
+    var chips = [];
+    if (rec.played) chips.push('<span class="x-aic__chip">Record <b>' + esc(rec.w + "-" + rec.l + "-" + rec.t) + "</b></span>");
+    withUs(num).forEach(function (x) { chips.push('<span class="x-nc__m x-nc__m--' + (x.role === "partner" ? "p" : "o") + '">' + esc(x.m.q) + " " + (num === US ? "" : x.role) + "</span>"); });
+    if (a && a.notes.length) chips.push('<span class="x-aic__chip">Stream <b>' + a.notes.length + "</b></span>");
+    if (t.notes.length) chips.push('<span class="x-aic__chip">Notes <b>' + t.notes.length + "</b></span>");
+    var tags = t.tags.map(function (g) { return '<span class="x-nc__tag">' + esc(g) + "</span>"; }).join("");
     c.sum.innerHTML =
-      '<span class="x-card__num">' + esc(num + (a && a.name ? " · " + a.name : "")) + (t.pick ? ' <span class="dot" style="margin:0">Pick</span>' : "") + (needsUpdate(num) ? '<span class="x-prev" title="Has notes from an earlier event. The robot may have changed.">' + esc(prevNotes(num).name) + " notes · update</span>" : "") + "</span>" +
+      '<span class="x-aic__rk">' + (rec.rank ? rec.rank : "–") + "</span>" +
+      '<span class="x-card__num x-nc__id"><b>' + esc(num) + (num === US ? " · us" : "") + (t.pick ? ' <span class="x-nc__pick">Pick</span>' : "") + "</b><small>" + esc(a && a.name ? a.name : "") + "</small></span>" +
       '<span class="x-card__stars" aria-label="' + (t.rating ? t.rating + " of 5 stars" : "Not rated") + '">' + starsHtml(t.rating) + "</span>" +
-      '<span class="x-card__meta">' + esc([rank, mm, a && a.notes.length ? a.notes.length + " stream note" + (a.notes.length > 1 ? "s" : "") : ""].filter(Boolean).join(" · ") || (isFrosty(ev()) ? "No verified result yet" : "Not in our matches")) + (t.notes.length ? " · " + t.notes.length + " note" + (t.notes.length > 1 ? "s" : "") : "") + "</span>" +
+      '<span class="x-card__meta x-nc__row">' + (needsUpdate(num) ? '<span class="x-prev" title="Has notes from an earlier event. The robot may have changed.">' + esc(prevNotes(num).name) + " notes · update</span>" : "") + (chips.join("") || '<span class="x-aic__chip">' + (isFrosty(ev()) ? "No verified result yet" : "Not in our matches") + "</span>") + "</span>" +
       '<span class="x-card__tags">' + tags + "</span>";
   }
   function setOpen(num, open) {
