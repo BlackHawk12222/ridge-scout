@@ -959,10 +959,13 @@
     var box = $("onField"); if (!box) return;
     [].forEach.call(box.children, function (c) { c.style.display = ""; });
     if (document.body.dataset.view !== "next" || !matchMedia("(max-width: 640px)").matches) return;
-    requestAnimationFrame(function () {
-      var bottom = box.getBoundingClientRect().bottom;
+    function fit() {
+      [].forEach.call(box.children, function (c) { c.style.display = ""; });
+      var bar = $("views").getBoundingClientRect().top - 6;
+      var bottom = Math.min(box.getBoundingClientRect().bottom, bar, innerHeight);
       [].slice.call(box.children).slice(1).forEach(function (c) { if (c.getBoundingClientRect().bottom > bottom + 1) c.style.display = "none"; });
-    });
+    }
+    requestAnimationFrame(fit); setTimeout(fit, 400);
   }
   addEventListener("resize", function () { try { fitOnField(); } catch (e) {} });
   function tickHero() {
