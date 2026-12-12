@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ridge Scout · Stream Bot</title>
+<style>
+  body{margin:0;background:#0b0b0c;color:#f2f2f2;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter",sans-serif}
+  main{max-width:1000px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:0 0 4px} p{color:#aaa;margin:4px 0 12px}
+  #wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  button,input{font:inherit;border-radius:10px;border:1px solid #333;background:#1b1b1d;color:#fff;padding:10px 14px}
+  button.go{background:#fff;color:#000;border-color:#fff;font-weight:600}
+  #now{font-size:22px;font-weight:700;margin:8px 0}
+  #log{font:12px ui-monospace,Menlo,monospace;color:#9a9a9a;white-space:pre-wrap;max-height:220px;overflow:auto;background:#121214;border-radius:10px;padding:10px}
+  canvas{display:none}
+</style></head>
+<body><main>
+  <h1>Stream Bot</h1>
+  <p>Reads the score overlay off the live stream and updates Ridge Scout for everyone. Keep this tab open in Chrome with the stream playing.</p>
+  <div class="row">
+    <input id="vid" value="RV2-J4NPHww" size="14" aria-label="YouTube video id">
+    <button id="load">Load stream</button>
+    <button id="start" class="go">Start bot</button>
+    <button id="other">Use another tab</button>
+    <button id="stop">Stop</button>
+  </div>
+  <div id="wrap"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+  <div id="now">Not running</div>
+  <div id="log"></div>
+  <canvas id="cv"></canvas><canvas id="crop"></canvas>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+(function () {
+  var SUPA_URL = "https://mtcfiumybawwwcioawyv.supabase.co", SUPA_KEY = "sb_publishable_Z_WT3N7VKT3wGLj0slXaaA_ndnqSf5P", EVENT = new URLSearchParams(location.search).get("ev") || "frosty-gears-2026";
+  var sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+  var $ = function (id) { return document.getElementById(id); };
+  var video = document.createElement("video"); video.muted = true; video.playsInline = true;
+  var stream = null, worker = null, running = false, mode = "self", results = {}, now = null, lastPush = 0;
+  function log(s) { var l = $("log"); l.textContent = new Date().toLocaleTimeString() + "  " + s + "\n" + l.textContent.slice(0, 4000); }
+  function loadYT() { $("yt").src = "https://www.youtube.com/embed/" + encodeURIComponent($("vid").value.trim()) + "?autoplay=1&mute=1&playsinline=1"; }
+  $("load").onclick = loadYT; loadYT();
+
+  // overlay regions in 1280x720 video coordinates
+  var R = { qual: [0, 0, 200, 40], r1: [1100, 245, 1250, 280], r2: [1100, 290, 1250, 325], rs: [1185, 340, 1280, 405],
+            b1: [1100, 455, 1250, 490], b2: [1100, 497, 1250, 532], bs: [1185, 545, 1280, 615], clock: [1110, 635, 1270, 695], phase: [1110, 695, 1270, 715] };
+
+  function videoRect(w, h) {
+    if (mode === "self") { // this tab: the iframe's box on screen
+      var b = $("wrap").getBoundingClientRect(), sx = w / window.innerWidth, sy = h / window.innerHeight;
+      return { x: b.left * sx, y: b.top * sy, w: b.width * sx, h: b.height * sy };
+    }
+    // another tab with the video full screen: largest centered 16:9 box
+    var vw = Math.min(w, h * 16 / 9), vh = vw * 9 / 16;
+    return { x: (w - vw) / 2, y: (h - vh) / 2, w: vw, h: vh };
+  }
+  async function readRegion(src, vr, key, wl) {
+    var r = R[key], sx = vr.w / 1280, sy = vr.h / 720, c = $("crop"), ctx = c.getContext("2d");
+    var w = (r[2] - r[0]) * sx, h = (r[3] - r[1]) * sy, scale = Math.max(1, 3 * 1280 / vr.w);
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    ctx.filter = "grayscale(1) invert(1)";
+    ctx.drawImage(src, vr.x + r[0] * sx, vr.y + r[1] * sy, w, h, 0, 0, c.width, c.height);
+    await worker.setParameters({ tessedit_char_whitelist: wl, tessedit_pageseg_mode: "7" });
+    var out = await worker.recognize(c);
+    return (out.data.text || "").trim().replace(/\s+/g, " ");
+  }
+  var TEAM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  async function readFrame() {
+    var cv = $("cv"), w = video.videoWidth, h = video.videoHeight; if (!w) return null;
+    cv.width = w; cv.height = h; cv.getContext("2d").drawImage(video, 0, 0);
+    var vr = videoRect(w, h);
+    var q = (await readRegion(cv, vr, "qual", "QUAL0123456789 ")).match(/QUAL\s*(\d+)/); if (!q) return null;
+    var t = async function (k) { var s = (await readRegion(cv, vr, k, TEAM)).replace(/ /g, ""); return /^\d{2,5}[A-Z]$/.test(s) ? s : ""; };
+    var n = async function (k) { var s = (await readRegion(cv, vr, k, "0123456789")).replace(/ /g, ""); return /^\d{1,3}$/.test(s) ? +s : null; };
+    var clk = (await readRegion(cv, vr, "clock", "0123456789:")).replace(/ /g, ""), ph = await readRegion(cv, vr, "phase", "ABCDEFGHIJKLMNOPQRSTUVWXYZ ");
+    return { q: "Q" + q[1], red: [await t("r1"), await t("r2")].filter(Boolean), blue: [await t("b1"), await t("b2")].filter(Boolean),
+             rs: await n("rs"), bs: await n("bs"), clock: /^\d:\d\d$/.test(clk) ? clk : "", phase: /AUTO/.test(ph) ? "auton" : (/DRIVER/.test(ph) ? "driver" : "") };
+  }
+  function secs(c) { var m = /^(\d):(\d\d)$/.exec(c || ""); return m ? +m[1] * 60 + +m[2] : null; }
+  function update(s) {
+    var r = results[s.q] = results[s.q] || { red: [], blue: [], rs: null, bs: null, final: false };
+    if (s.red.length === 2) r.red = s.red; if (s.blue.length === 2) r.blue = s.blue;
+    if (s.phase === "driver" && s.rs != null && s.bs != null && !r.final) {
+      r.rs = s.rs; r.bs = s.bs; r.clock = s.clock; if (secs(s.clock) === 0) r.final = true;
+    }
+    var n = +s.q.slice(1);
+    Object.keys(results).forEach(function (k) { var v = results[k];
+      if (+k.slice(1) < n && !v.final && v.rs != null && (secs(v.clock) == null ? 99 : secs(v.clock)) <= 20) { v.final = true; v.approx = true; } });
+    now = Object.assign({}, s, { at: new Date().toISOString() });
+  }
+  async function push() {
+    var row = { team: "stream:" + EVENT, data: { updated: new Date().toISOString(), now: now, results: results, by: "bot.html" }, updated_at: new Date().toISOString() };
+    var r = await sb.from("scout").upsert(row); if (r.error) log("save failed: " + r.error.message); else lastPush = Date.now();
+  }
+  async function loop() {
+    while (running) {
+      var t0 = Date.now();
+      try {
+        var s = await readFrame();
+        if (s) { update(s); $("now").textContent = s.q + " · " + (s.phase || "-") + " " + (s.clock || "") + " · Red " + (s.rs ?? "?") + " – Blue " + (s.bs ?? "?");
+                 log(s.q + " " + s.phase + " " + s.clock + "  R " + s.red.join("+") + " " + s.rs + "  B " + s.blue.join("+") + " " + s.bs); }
+        else $("now").textContent = "No overlay in view";
+        if (now && Date.now() - lastPush > 5000) await push();
+      } catch (e) { log("error: " + e.message); }
+      await new Promise(function (ok) { setTimeout(ok, Math.max(500, 3000 - (Date.now() - t0))); });
+    }
+  }
+  async function start(m) {
+    mode = m;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 2 }, audio: false, preferCurrentTab: m === "self", selfBrowserSurface: "include" });
+    } catch (e) { log("Screen share was cancelled"); return; }
+    video.srcObject = stream; await video.play();
+    stream.getVideoTracks()[0].onended = stop;
+    if (!worker) { log("Loading OCR..."); worker = await Tesseract.createWorker("eng"); }
+    var sess = await sb.auth.getSession(); if (!sess.data.session) await sb.auth.signInAnonymously();
+    var old = await sb.from("scout").select("data").eq("team", "stream:" + EVENT).maybeSingle();
+    if (old.data && old.data.data && old.data.data.results) results = old.data.data.results;
+    running = true; log("Bot running (" + (m === "self" ? "this tab" : "other tab, full-screen video") + ")"); loop();
+  }
+  function stop() { running = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; $("now").textContent = "Stopped"; }
+  $("start").onclick = function () { start("self"); };
+  $("other").onclick = function () { start("other"); };
+  $("stop").onclick = stop;
+})();
+</script>
+</body></html>

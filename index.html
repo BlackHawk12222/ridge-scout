@@ -608,6 +608,10 @@
   }
   function ingest(r) {
     if (!r || !r.team) return;
+    if (r.team.indexOf("stream:") === 0) { // stream bot: scores read off the live broadcast
+      if (r.data && typeof r.data === "object") STREAM[r.team.slice(7)] = r.data;
+      return;
+    }
     if (r.team.indexOf("live:") === 0) { // live VEX results, never team notes
       if (r.data && typeof r.data === "object") LIVE[r.team.slice(5)] = r.data;
       return;
@@ -690,7 +694,24 @@
   function needsUpdate(num) { return !hasNotes(T(num)) && !!prevNotes(num); }
 
   // ---------- live VEX results ----------
-  function curLive() { var L = cur && LIVE[cur]; return L && Array.isArray(L.matches) && L.matches.length ? L : null; }
+  // VEX results, filled in from the stream bot wherever VEX is behind
+  var STREAM = {}, mergedKey = "", mergedVal = null;
+  function streamNow() { var S = cur && STREAM[cur]; if (!S || !S.now || !S.now.at) return null; return Date.now() - new Date(S.now.at) < 180000 ? S.now : null; }
+  function curLive() {
+    var L = cur && LIVE[cur]; if (!(L && Array.isArray(L.matches) && L.matches.length)) return null;
+    var S = STREAM[cur]; if (!S || !S.results) return L;
+    var key = cur + (L.updated || "") + (S.updated || "");
+    if (key === mergedKey) return mergedVal;
+    var nowN = S.now && /^Q\d+$/.test(S.now.q) && (Date.now() - new Date(S.now.at) < 600000) ? +S.now.q.slice(1) : 0;
+    var out = Object.assign({}, L, { matches: L.matches.map(function (x) {
+      if (+x.round !== 2) return x;
+      var r = S.results["Q" + x.n], y = x;
+      if (r && r.final && r.rs != null && (!x.started || (!x.rs && !x.bs))) y = Object.assign({}, x, { started: true, rs: r.rs, bs: r.bs, src: "stream" });
+      else if (!x.started && nowN && (+x.n < nowN || (+x.n === nowN && S.now.phase))) y = Object.assign({}, x, { started: true, src: "stream" });
+      return y;
+    }) });
+    mergedKey = key; mergedVal = out; return out;
+  }
   function liveLabel(x) { return +x.round === 2 ? "Q" + x.n : (x.name || ("Match " + x.n)); }
   function buildMatches() {
     var e = ev();
@@ -725,7 +746,9 @@
     var parts = ["Live"];
     var on = L.matches.filter(function (x) { return +x.round === 2 && !x.started; }).sort(function (a, b) { return a.n - b.n; })[0] ||
       L.matches.filter(function (x) { return !x.started; })[0];
-    if (on) parts.push(liveLabel(on) + " on field");
+    var sn = streamNow();
+    if (sn) parts.push(sn.q + " on field" + (sn.clock ? " " + sn.clock : "") + " (stream)");
+    else if (on) parts.push(liveLabel(on) + " on field");
     var r = L.rankings && L.rankings[US];
     if (r && r.rank) parts.push((US === "56721K" ? "Ridge" : US) + " #" + r.rank + " (" + (r.w || 0) + "-" + (r.l || 0) + "-" + (r.t || 0) + ")");
     var d = new Date(L.updated || "");
@@ -756,9 +779,9 @@
   function fetchLive() {
     if (!sb || !cur) return Promise.resolve();
     var id = cur;
-    return sb.from("scout").select("team,data").eq("team", "live:" + id).maybeSingle().then(function (r) {
-      if (r.error || !r.data) return;
-      ingest(r.data);
+    return sb.from("scout").select("team,data").in("team", ["live:" + id, "stream:" + id]).then(function (r) {
+      if (r.error || !r.data || !r.data.length) return;
+      r.data.forEach(ingest);
       if (id === cur) refreshLive();
     }, function () {});
   }
@@ -1968,6 +1991,9 @@
       } else if (r.team.indexOf("live:") === 0) {
         ingest(r);
         if (r.team.slice(5) === cur) refreshLive();
+      } else if (r.team.indexOf("stream:") === 0) {
+        ingest(r);
+        if (r.team.slice(7) === cur) { liveSig = ""; refreshLive(); }
       } else if (r.team.indexOf("ev:") === 0) {
         var eid = r.team.slice(3), evb = JSON.stringify(events[eid] || null);
         ingest(r);
