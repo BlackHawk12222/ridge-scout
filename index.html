@@ -652,6 +652,23 @@
       .x-lv__f.is-score{grid-template-columns:1fr auto;background:color-mix(in srgb,#f5d90a 14%,transparent)}
       @keyframes lvin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
       .x-lv__dot{width:9px;height:9px;border-radius:50%}.x-lv__dot--red{background:#e5484d}.x-lv__dot--blue{background:#3e63dd}
+      button.x-mk__lb{width:100%;background:none;border:0;border-top:1px solid var(--stroke-primary);color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+      button.x-mk__lb:hover{background:color-mix(in srgb,var(--text-primary) 4%,transparent)}
+      .x-mk__lb--h{grid-template-columns:auto minmax(0,1fr) auto}
+      .x-lv__sp{font-style:normal}@media (max-width:520px){.x-lv__sp{display:none}}
+      .x-mk__lead{margin:0;font-weight:600;line-height:1.35}
+      .x-mk__pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+      .x-mk__pick button{min-height:34px;border-radius:9px;border:1px solid var(--stroke-primary);background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+      .x-mk__pick button[data-pick=red][aria-pressed=true]{background:#e5484d;border-color:#e5484d;color:#fff}
+      .x-mk__pick button[data-pick=blue][aria-pressed=true]{background:#3e63dd;border-color:#3e63dd;color:#fff}
+      .x-mk__sp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--stroke-primary)}.x-mk__sp>b{text-align:right;font-variant-numeric:tabular-nums}
+      .x-mk__cal{display:flex;align-items:flex-end;gap:12px;height:110px;padding-top:6px}
+      .x-mk__cal div{flex:1;height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;align-items:end;column-gap:3px;position:relative}
+      .x-mk__calS,.x-mk__calH{display:block;border-radius:5px 5px 2px 2px;min-height:2px}.x-mk__calS{background:#8b8d98}.x-mk__calH{background:#30a46c}
+      .x-mk__cal small{grid-column:1/-1;text-align:center;font-size:10.5px;color:var(--text-secondary);padding-top:3px}.x-mk__cal i{position:absolute;top:0;right:0;font-style:normal;font-size:9.5px;color:var(--text-secondary)}
+      .x-mk__loading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.x-mk__loading p{flex-basis:100%;margin:0}
+      .x-mk__prof{display:grid;gap:12px;max-width:640px;width:100%;margin:0 auto}
+      .x-mk__lbm b.is-up{color:#3dd68c}.x-mk__lbm b.is-down{color:#ff9592}
       @media (prefers-color-scheme:light){.x-mk__al--r{color:#ce2c31}.x-mk__al--b{color:#3a5bc7}.x-mk__rk.is-top{color:#9e6c00}.x-mk__pill{color:#18794e}.x-mk__pill.is-live{color:#ce2c31}.x-mk__lbm small.is-up,.x-mk__ok.is-up{color:#18794e}.x-mk__lbm small.is-down,.x-mk__ok.is-down{color:#ce2c31}}
       @media (min-width:700px){.x-mk__kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
       @media (max-width:420px){.x-mk__heroMid{grid-template-columns:92px minmax(0,1fr);gap:12px}.x-mk__gauge{width:92px;height:92px}.x-mk__gauge b{font-size:1.4rem}.x-mk__lb{grid-template-columns:auto minmax(0,1fr) 48px auto;gap:8px}.x-mk__spark{width:48px}}
@@ -780,6 +797,12 @@
       </div>
     </div>
 
+    <div class="x-sheet x-sheet--scroll" id="botSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
+      <div class="x-sheet__in">
+        <div class="x-sheet__head"><h2 id="bTitle">Bot</h2><button class="x-btn" type="button" id="bClose">Done</button></div>
+        <div id="bBody" class="x-mb x-mk__prof"></div>
+      </div>
+    </div>
     <div class="x-sheet x-sheet--scroll" id="mSheet" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
       <div class="x-sheet__in">
         <div class="x-sheet__head">
@@ -1026,6 +1049,7 @@
       }
       if (isFrosty(m) && !(m.matches || []).length) m.matches = FROSTY_MATCHES.slice();
       events[id] = m;
+    } else if (isPickKey(r.team)) { ingestPick(r);
     } else if (r.team.indexOf("t:") === 0) {
       var parts = r.team.split(":"), eid = parts[1], team = parts.slice(2).join(":");
       var bag = notes[eid] = notes[eid] || {}, nd = norm(r.data);
@@ -1779,114 +1803,283 @@
     box.append(wrap);
   }
   // ---------- AI prediction market: 200 tiny neural-net bots ----------
-  var MKT_N = 200, MKT_H = 4, MKT_F = ["Scoring", "Record", "Skills", "Margins", "Elim boost"];
-  var mktScale = 15, MKT_EP = 5, MKT_PRIOR = [1.0, 0.8, 0.3, 0.5, 0.0], mktKey = "", mktVal = null;
+  // ---------- AI market (runs in a background worker) ----------
+  var MKT_N = 200, MKT_EP = 5, mktKey = "", mktVal = null, mktBusy = "", mktWorker = null, mktScale = 15;
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function gauss(R) { var u = R() || 1e-9, v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   function mktOrder(x) { var r = +x.round, o = { 2: 0, 6: 1, 3: 2, 4: 3, 5: 4 }[r]; return (o == null ? 9 : o) * 1e4 + (+x.instance || 0) * 100 + (+x.n || 0); }
-  function newBot(R, i) {
-    var b = { id: i, name: "Bot-" + ("00" + (i + 1)).slice(-3), gen: 0, bank: 1000, bets: 0, won: 0, staked: 0, profit: 0,
-      lr: 0.03 + R() * 0.22, risk: 0.15 + R() * 0.45, w: [], b: gauss(R) * 0.05, U: [], c: [], v: [] };
-    for (var k = 0; k < MKT_F.length; k++) b.w.push(MKT_PRIOR[k] * (1 + gauss(R) * 0.35) + gauss(R) * 0.12);
-    for (var j = 0; j < MKT_H; j++) { var row = []; for (k = 0; k < MKT_F.length; k++) row.push(gauss(R) * 0.4); b.U.push(row); b.c.push(gauss(R) * 0.1); b.v.push(gauss(R) * 0.1); }
-    return b;
-  }
-  function botFwd(b, x) {
-    var z = b.b, h = [];
-    for (var k = 0; k < x.length; k++) z += b.w[k] * x[k];
-    for (var j = 0; j < MKT_H; j++) { var a = b.c[j]; for (k = 0; k < x.length; k++) a += b.U[j][k] * x[k]; h.push(Math.tanh(a)); z += b.v[j] * h[j]; }
-    var p = 1 / (1 + Math.exp(-Math.max(-12, Math.min(12, z))));
-    return { p: Math.min(0.97, Math.max(0.03, p)), h: h };
-  }
-  function botLearn(b, x, y, lr) {
-    var f = botFwd(b, x), g = f.p - y;
-    for (var j = 0; j < MKT_H; j++) {
-      var dh = g * b.v[j] * (1 - f.h[j] * f.h[j]);
-      b.v[j] -= lr * g * f.h[j]; b.c[j] -= lr * dh;
-      for (var k = 0; k < x.length; k++) b.U[j][k] -= lr * dh * x[k];
+  // ===== Market core: pure function, runs in a Web Worker (falls back to the main thread) =====
+  function mktCore(inp) {
+    var NB = inp.n || 200, H = 4, B_LMSR = inp.B || 220;
+    var F = ["Scoring", "Record", "Skills", "Margins", "OPR", "Defense", "Form", "Consistency", "Schedule", "Partner fit", "Elim"];
+    var NF = F.length, ELIM = 10;
+    var PRIOR = [1.0, 0.8, 0.3, 0.5, 1.0, 0.5, 0.4, 0.2, 0.2, 0.2, 0.0];
+    var SPECIES = [
+      { id: "scorer", name: "Scorers", feats: [0, 4, 6] },
+      { id: "grinder", name: "Grinders", feats: [1, 3, 8] },
+      { id: "skills", name: "Skills scouts", feats: [2, 4, 0] },
+      { id: "form", name: "Form trackers", feats: [6, 7, 0] },
+      { id: "defense", name: "Defense nerds", feats: [5, 8, 9] },
+      { id: "quant", name: "Quants", feats: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] },
+      { id: "contra", name: "Contrarians", feats: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], contra: true },
+      { id: "stream", name: "Stream watchers", feats: [0, 4, 6, 1], stream: true }
+    ];
+    function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    var R = rng(inp.seed || 56721);
+    function gauss() { var u = R() || 1e-9, v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    function sig(z) { return 1 / (1 + Math.exp(-z)); }
+    function clamp(p) { return Math.min(0.985, Math.max(0.015, p)); }
+    function shuffle(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    var gen = 0, respawns = 0, deaths = 0;
+    function newBot(i) {
+      var sp = SPECIES[i % SPECIES.length], m = [];
+      for (var k = 0; k < NF; k++) m.push(sp.feats.indexOf(k) > -1 || k === ELIM ? 1 : 0);
+      var b = { id: i, name: "Bot-" + ("00" + (i + 1)).slice(-3), sp: sp.id, m: m, gen: 0, bank: 1000, bets: 0, won: 0, staked: 0, profit: 0,
+        lr: 0.03 + R() * 0.2, risk: 0.25 + R() * 0.6, ip: sp.stream ? 2 + R() * 1.5 : 0.4 + R() * 0.9, w: [], b: gauss() * 0.05, U: [], c: [], v: [], hb: [], log: [] };
+      for (k = 0; k < NF; k++) b.w.push(m[k] ? PRIOR[k] * (1 + gauss() * 0.35) + gauss() * 0.12 : 0);
+      for (var j = 0; j < H; j++) { var row = []; for (k = 0; k < NF; k++) row.push(m[k] ? gauss() * 0.35 : 0); b.U.push(row); b.c.push(gauss() * 0.1); b.v.push(gauss() * 0.1); }
+      return b;
     }
-    for (k = 0; k < x.length; k++) b.w[k] -= lr * g * x[k];
-    b.b -= lr * g;
+    function fwd(b, x) {
+      var z = b.b, h = [];
+      for (var k = 0; k < NF; k++) z += b.w[k] * x[k] * b.m[k];
+      for (var j = 0; j < H; j++) { var a = b.c[j]; for (k = 0; k < NF; k++) a += b.U[j][k] * x[k] * b.m[k]; var t = Math.tanh(a); h.push(t); z += b.v[j] * t; }
+      var p = sig(z), sp = b.sp === "contra" ? 0.5 + (p - 0.5) * 0.55 : p;
+      return { p: clamp(sp), raw: p, h: h };
+    }
+    function learn(b, x, y, lr) {
+      var f = fwd(b, x), g = f.raw - y;
+      for (var j = 0; j < H; j++) {
+        var dh = g * b.v[j] * (1 - f.h[j] * f.h[j]);
+        b.v[j] -= lr * g * f.h[j]; b.c[j] -= lr * dh;
+        for (var k = 0; k < NF; k++) if (b.m[k]) b.U[j][k] -= lr * dh * x[k];
+      }
+      for (k = 0; k < NF; k++) if (b.m[k]) b.w[k] -= lr * g * x[k];
+      b.b -= lr * g;
+    }
+    function copyBot(src) { var b = JSON.parse(JSON.stringify(src)); b.hb = []; b.log = []; return b; }
+    function child(A, Bp, id) {
+      var b = copyBot(A); gen++;
+      b.id = id; b.gen = gen; b.name = "Bot-" + ("00" + (id + 1)).slice(-3) + "." + gen; b.bank = 1000; b.bets = 0; b.won = 0; b.staked = 0; b.profit = 0;
+      var same = Bp.sp === A.sp;
+      for (var k = 0; k < NF; k++) if (b.m[k]) { if (same && R() < 0.5) b.w[k] = Bp.w[k]; b.w[k] += gauss() * 0.08; }
+      for (var j = 0; j < H; j++) { if (same && R() < 0.5) { b.U[j] = Bp.U[j].slice(); b.v[j] = Bp.v[j]; b.c[j] = Bp.c[j]; } for (k = 0; k < NF; k++) if (b.m[k]) b.U[j][k] += gauss() * 0.05; }
+      b.lr = Math.min(0.3, Math.max(0.02, b.lr * (1 + gauss() * 0.2))); b.risk = Math.min(1, Math.max(0.1, b.risk * (1 + gauss() * 0.2))); b.ip = Math.max(0.1, b.ip * (1 + gauss() * 0.2));
+      return b;
+    }
+    function evolve(bots) {
+      // selection happens inside each species so every strategy survives; money share shows who is winning
+      SPECIES.forEach(function (sp) {
+        var ids = []; bots.forEach(function (b, i) { if (b.sp === sp.id) ids.push(i); });
+        ids.sort(function (a, c) { return bots[c].bank - bots[a].bank; });
+        var top = ids.slice(0, Math.max(1, Math.ceil(ids.length * 0.3))), cut = ids.slice(Math.floor(ids.length * 0.7));
+        cut.forEach(function (i) {
+          var A = bots[top[Math.floor(R() * top.length)]], Bp = bots[top[Math.floor(R() * top.length)]];
+          bots[i] = child(A, Bp, bots[i].id); deaths++;
+        });
+      });
+    }
+    // ---- per-event running stats (only what was known before each match) ----
+    function Stats(ev) {
+      var idx = {}, teams = [];
+      ev.matches.forEach(function (x) { x.red.concat(x.blue).forEach(function (n) { if (!(n in idx)) { idx[n] = teams.length; teams.push(n); } }); });
+      var N = teams.length, M = [], vo = [], vd = [];
+      for (var i = 0; i < N; i++) { var r = []; for (var j = 0; j < N; j++) r.push(i === j ? 1.5 : 0); M.push(r); vo.push(0); vd.push(0); }
+      var S = { TS: {}, lg: { pts: 0, g: 0 }, opr: {}, dpr: {}, ev: ev };
+      S.st = function (n) { return S.TS[n] || (S.TS[n] = { g: 0, pts: 0, w: 0, mg: 0, sq: 0, last: [], sos: 0 }); };
+      function solve(v) {
+        var A = M.map(function (r, i) { return r.concat([v[i]]); }), n = N;
+        for (var c = 0; c < n; c++) {
+          var p = c; for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+          var t = A[c]; A[c] = A[p]; A[p] = t; var d = A[c][c] || 1e-9;
+          for (r = c + 1; r < n; r++) { var f = A[r][c] / d; if (f) for (var k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+        }
+        var x = new Array(n);
+        for (r = n - 1; r >= 0; r--) { var s = A[r][n]; for (k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = s / (A[r][r] || 1e-9); }
+        return x;
+      }
+      S.prior = function () { return S.lg.g ? S.lg.pts / S.lg.g : 15; };
+      S.scale = function () { return Math.max(8, S.prior() * 0.9); };
+      S.add = function (x) {
+        var rs = +x.rs, bs = +x.bs, pr = S.prior() / 2;
+        function side(arr, me, them, opp) {
+          arr.forEach(function (n) {
+            var t = S.st(n); t.g++; t.pts += me; t.mg += me - them; t.sq += me * me; if (me > them) t.w++; t.last.push(me); if (t.last.length > 3) t.last.shift();
+            opp.forEach(function (o) { t.sos += (S.opr[o] || pr); });
+          });
+          var ids = arr.map(function (n) { return idx[n]; });
+          ids.forEach(function (a) { ids.forEach(function (c) { M[a][c] += 1; }); vo[a] += me - pr * arr.length; vd[a] += them - pr * arr.length; });
+        }
+        side(x.red, rs, bs, x.blue); side(x.blue, bs, rs, x.red);
+        S.lg.pts += rs * x.red.length + bs * x.blue.length; S.lg.g += x.red.length + x.blue.length;
+        var o = solve(vo), d = solve(vd), base = S.prior() / 2;
+        teams.forEach(function (n, i) { S.opr[n] = o[i] + base; S.dpr[n] = d[i] + base; });
+      };
+      S.feats = function (x) {
+        var prior = S.prior(), sc = S.scale(), half = prior / 2;
+        function side(arr) {
+          var o = { a: 0, wr: 0, mg: 0, sk: 0, opr: 0, dpr: 0, form: 0, cons: 0, sos: 0, mn: 1e9 };
+          arr.forEach(function (n) {
+            var t = S.st(n), avg = (t.pts + 2 * prior) / (t.g + 2);
+            o.a += avg; o.mn = Math.min(o.mn, avg); o.wr += (t.w + 1) / (t.g + 2); o.mg += t.mg / (t.g + 2);
+            var sk = ev.skills && ev.skills[n], tot = ev.qtot && ev.qtot[n] || 6, ramp = +x.round !== 2 ? 1 : Math.min(1, t.g / tot);
+            o.sk += sk ? ((sk.driver || 0) + (sk.prog || 0)) * ramp : 0;
+            o.opr += t.g ? (S.opr[n] != null ? S.opr[n] : half) : half; o.dpr += t.g ? (S.dpr[n] != null ? S.dpr[n] : half) : half;
+            var fm = t.last.length ? t.last.reduce(function (a, c) { return a + c; }, 0) / t.last.length : prior; o.form += (fm * t.last.length + prior) / (t.last.length + 1);
+            var mean = t.g ? t.pts / t.g : prior, sd = t.g > 1 ? Math.sqrt(Math.max(0, t.sq / t.g - mean * mean)) : prior * 0.5; o.cons -= sd;
+            o.sos += t.g ? t.sos / (t.g * 2) : half;
+          });
+          return o;
+        }
+        var r = side(x.red), b = side(x.blue), f0 = (r.a - b.a) / sc, f4 = (r.opr - b.opr) / sc;
+        return [f0, (r.wr - b.wr) / 2, (r.sk - b.sk) / 60, (r.mg - b.mg) / sc, f4, (b.dpr - r.dpr) / sc, (r.form - b.form) / sc, (r.cons - b.cons) / sc, (r.sos - b.sos) / sc, (r.mn - b.mn) / sc, +x.round !== 2 ? (f0 + f4) / 2 : 0];
+      };
+      return S;
+    }
+    // ---- LMSR market maker: always a price, bots buy shares that pay $1 ----
+    function cost(qR, qB) { var m = Math.max(qR, qB); return m + B_LMSR * Math.log(Math.exp((qR - m) / B_LMSR) + Math.exp((qB - m) / B_LMSR)); }
+    function price(qR, qB) { return sig((qR - qB) / B_LMSR); }
+    function trade(mk, bank, risk, p) {
+      var cur = price(mk.qR, mk.qB), edge = Math.abs(p - cur); if (edge < 0.02) return null;
+      var target = cur + (p - cur) * Math.min(1, risk), side = p > cur ? 1 : 0, cap = bank * 0.2 * Math.min(1, edge * 4 + 0.2);
+      var lt = Math.log(target / (1 - target)), dq = side ? (mk.qB + B_LMSR * lt) - mk.qR : (mk.qR - B_LMSR * lt) - mk.qB;
+      if (dq <= 0) return null;
+      var c0 = cost(mk.qR, mk.qB), c = function (d) { return side ? cost(mk.qR + d, mk.qB) - c0 : cost(mk.qR, mk.qB + d) - c0; };
+      if (c(dq) > cap) { var lo = 0, hi = dq; for (var it = 0; it < 18; it++) { var mid = (lo + hi) / 2; if (c(mid) > cap) hi = mid; else lo = mid; } dq = lo; }
+      if (dq < 1) return null;
+      var spend = c(dq); if (side) mk.qR += dq; else mk.qB += dq;
+      return { side: side, shares: dq, cost: spend };
+    }
+    function runMarket(bots, X, order) {
+      var open0 = clamp(sig(1.3 * X[4] + 0.3 * X[0])), mk = { qR: B_LMSR * Math.log(open0 / (1 - open0)), qB: 0 }, pos = {}, nR = 0, nB = 0, pool = 0, ps = [];
+      bots.forEach(function (b) { ps.push(fwd(b, X).p); });
+      [order, order.slice().reverse()].forEach(function (ord, rd) {
+        ord.forEach(function (i) {
+          var b = bots[i], t = trade(mk, b.bank, b.risk, ps[i]); if (!t) return;
+          var old = pos[i];
+          if (old && old.side !== t.side) { // flip: sell back old shares at market first
+            var c0 = cost(mk.qR, mk.qB); if (old.side) mk.qR -= old.shares; else mk.qB -= old.shares; var back = c0 - cost(mk.qR, mk.qB);
+            b.bank += back; pool -= back; if (old.side) nR--; else nB--; old = null; delete pos[i];
+          }
+          b.bank -= t.cost; pool += t.cost;
+          if (old) { old.shares += t.shares; old.cost += t.cost; } else { pos[i] = t; if (t.side) nR++; else nB++; }
+        });
+      });
+      return { q: price(mk.qR, mk.qB), open: open0, pos: pos, ps: ps, nR: nR, nB: nB, pool: pool };
+    }
+    function label(x) { var r = +x.round; return r === 2 ? "Q" + x.n : (({ 6: "R16", 3: "QF", 4: "SF", 5: "F" })[r] || "E") + " #" + (x.instance || "") + "-" + (x.n || ""); }
+    function done(x) { return x.started && (+x.rs || +x.bs); }
+    // one pass over a list of matches; opts: {learn, record, score(i)}
+    function pass(bots, ev, list, opts) {
+      var S = Stats(ev), out = { hits: [], brier: 0, n: 0, correct: 0, preds: [], hist: [] };
+      bots.forEach(function (b) { b.bank = 1000; b.bets = 0; b.won = 0; b.staked = 0; b.profit = 0; if (opts.record) { b.hb = [1000]; b.log = []; } });
+      list.forEach(function (x, mi) {
+        var X = S.feats(x), Mk = runMarket(bots, X, shuffle(bots.length)), y = +x.rs > +x.bs ? 1 : +x.rs < +x.bs ? 0 : 0.5;
+        Object.keys(Mk.pos).forEach(function (i) {
+          var b = bots[i], t = Mk.pos[i], pay = y === 0.5 ? t.shares * 0.5 : (t.side === y ? t.shares : 0);
+          b.bank += pay; b.bets++; b.staked += t.cost; b.profit += pay - t.cost; if (pay > t.cost) b.won++; b._lrm = pay > t.cost ? 0.75 : 1.5;
+          if (opts.record) { b.log.push({ m: label(x), side: t.side ? "red" : "blue", cost: Math.round(t.cost), pay: Math.round(pay), q: Math.round(Mk.ps[i] * 100) }); if (b.log.length > 25) b.log.shift(); }
+        });
+        var scored = !opts.score || opts.score(mi);
+        if (y !== 0.5) {
+          if (opts.learn !== false) bots.forEach(function (b) { learn(b, X, y, b.lr * (b._lrm || 1)); b._lrm = 0; });
+          if (scored) { var hit = (Mk.q > 0.5) === (y === 1); out.n++; out.brier += (Mk.q - y) * (Mk.q - y); if (hit) out.correct++; out.hits.push(hit ? 1 : 0); out.preds.push([Mk.q, y]); }
+        }
+        if (opts.record) out.hist.push({ x: x, lab: label(x), q: Mk.q, y: y, pool: Mk.pool, nR: Mk.nR, nB: Mk.nB });
+        if (opts.base) opts.base.push({ f: X[4], f0: X[0], y: y, scored: scored });
+        S.add(x);
+        bots.forEach(function (b, i) { if (b.bank < 50) { respawns++; var rich = bots.filter(function (o) { return o.sp === b.sp && o.bank >= 50; }).sort(function (a, c) { return c.bank - a.bank; }).slice(0, 5); if (!rich.length) rich = [b]; var k = child(rich[Math.floor(R() * rich.length)], rich[0], b.id); k.bank = 500; if (opts.record) { k.hb = [500]; k.log = []; } bots[i] = k; } });
+        if (opts.record) bots.forEach(function (b) { b.hb.push(Math.round(b.bank)); });
+      });
+      out.brier = out.n ? out.brier / out.n : null; out.S = S;
+      return out;
+    }
+    function trainOn(bots, ev, list, epochs, passes) {
+      for (var e = 0; e < epochs; e++) { var r = pass(bots, ev, list, {}); if (passes) passes.push({ correct: r.correct, settled: r.n, brier: r.brier, hits: r.hits }); if (e < epochs - 1) evolve(bots); }
+    }
+    // ---- 1. pretrain on past events, oldest first ----
+    var bots = []; for (var i = 0; i < NB; i++) bots.push(newBot(i));
+    var pre = [];
+    (inp.past || []).forEach(function (ev) {
+      var list = ev.matches.filter(done); if (list.length < 5) return;
+      trainOn(bots, ev, list, inp.preEp || 3, null); evolve(bots); pre.push({ id: ev.id, n: list.length });
+    });
+    var cur = inp.cur, played = cur.matches.filter(done);
+    // ---- 2. honest test: train on first 70%, score on the last 30% it never trained on ----
+    var hold = null, cut = Math.floor(played.length * 0.7);
+    if (played.length >= 15) {
+      var tb = bots.map(copyBot), first = played.slice(0, cut);
+      trainOn(tb, cur, first, inp.ep || 5, null);
+      var base = [], ho = pass(tb, cur, played, { score: function (mi) { return mi >= cut; }, base: base });
+      // baselines fitted on the training part only: plain OPR and plain average points
+      function fitK(key) {
+        var best = 1, bl = 1e9;
+        for (var k = 0.2; k <= 4; k += 0.1) { var l = 0; base.forEach(function (r) { if (r.scored || r.y === 0.5) return; var p = clamp(sig(k * r[key])); l -= r.y * Math.log(p) + (1 - r.y) * Math.log(1 - p); }); if (l < bl) { bl = l; best = k; } }
+        var n = 0, c = 0, br = 0; base.forEach(function (r) { if (!r.scored || r.y === 0.5) return; var p = clamp(sig(best * r[key])); n++; br += (p - r.y) * (p - r.y); if ((p > 0.5) === (r.y === 1)) c++; });
+        return { n: n, correct: c, brier: n ? br / n : null };
+      }
+      hold = { n: ho.n, correct: ho.correct, brier: ho.brier, trainN: cut, opr: fitK("f"), avg: fitK("f0") };
+    }
+    // ---- 3. main training on everything played so far ----
+    var passes = [], calib = null;
+    var blind = pass(bots, cur, played, {}); passes.push({ correct: blind.correct, settled: blind.n, brier: blind.brier, hits: blind.hits });
+    var bins = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    blind.preds.forEach(function (pr) { var fav = Math.max(pr[0], 1 - pr[0]), won = pr[0] >= 0.5 ? pr[1] : 1 - pr[1], k = Math.min(4, Math.floor((fav - 0.5) / 0.1)); bins[k][0]++; bins[k][1] += fav; bins[k][2] += won; });
+    calib = bins.map(function (b, k) { return { lo: 50 + k * 10, n: b[0], said: b[0] ? b[1] / b[0] : null, hit: b[0] ? b[2] / b[0] : null }; });
+    evolve(bots);
+    trainOn(bots, cur, played, Math.max(1, (inp.ep || 5) - 2), passes); evolve(bots);
+    var fin = pass(bots, cur, played, { record: true }); passes.push({ correct: fin.correct, settled: fin.n, brier: fin.brier, hits: fin.hits });
+    // ---- 4. quote open matches ----
+    var S = fin.S, open = [];
+    cur.matches.filter(function (x) { return !done(x); }).slice(0, 8).forEach(function (x) {
+      var X = S.feats(x), Mk = runMarket(bots.map(function (b) { return { bank: b.bank, risk: b.risk, sp: b.sp, m: b.m, w: b.w, b: b.b, U: b.U, c: b.c, v: b.v }; }), X, shuffle(bots.length));
+      open.push({ x: x, lab: label(x), q: Mk.q, pool: Mk.pool, nR: Mk.nR, nB: Mk.nB, ps: Mk.ps, live: !!x.started });
+    });
+    var tot = bots.reduce(function (a, b) { return a + Math.max(0, b.bank); }, 0);
+    var trust = F.map(function (_, k) { var s = 0, wt = 0; bots.forEach(function (b) { if (b.m[k]) { s += b.bank * b.w[k]; wt += b.bank; } }); return wt ? s / wt : 0; });
+    var species = SPECIES.map(function (sp) {
+      var mine = bots.filter(function (b) { return b.sp === sp.id; }), money = mine.reduce(function (a, b) { return a + b.bank; }, 0);
+      return { id: sp.id, name: sp.name, n: mine.length, money: money, share: tot ? money / tot : 0, best: mine.reduce(function (a, b) { return Math.max(a, b.bank); }, 0), feats: sp.feats.map(function (k) { return F[k]; }) };
+    }).sort(function (a, b) { return b.share - a.share; });
+    return {
+      F: F, bots: bots.map(function (b) { return { id: b.id, name: b.name, sp: b.sp, spName: (SPECIES.filter(function (s) { return s.id === b.sp; })[0] || {}).name, gen: b.gen, bank: b.bank, profit: b.profit, staked: b.staked, bets: b.bets, won: b.won, risk: b.risk, ip: b.ip, w: b.w, m: b.m, hb: b.hb, log: b.log }; }),
+      hist: fin.hist, passes: passes, hold: hold, calib: calib, open: open, trust: trust, species: species, pre: pre,
+      respawns: respawns, deaths: deaths, gens: gen, scale: S.scale(), played: played.length
+    };
   }
-  function cloneBot(R, src, id, gen) {
-    var b = JSON.parse(JSON.stringify(src));
-    b.id = id; b.name = "Bot-" + ("00" + (id + 1)).slice(-3) + "." + gen; b.gen = gen; b.bank = 500; b.bets = 0; b.won = 0; b.staked = 0; b.profit = 0;
-    b.w = b.w.map(function (v) { return v + gauss(R) * 0.1; }); b.lr = Math.min(0.3, Math.max(0.02, b.lr * (1 + gauss(R) * 0.2)));
-    return b;
+  function mktPrep(id, L) {
+    var ms = (L.matches || []).filter(function (x) { return (x.red || []).length && (x.blue || []).length; }).slice().sort(function (a, b) { return mktOrder(a) - mktOrder(b); });
+    var qt = {}; ms.forEach(function (x) { if (+x.round === 2) x.red.concat(x.blue).forEach(function (n) { qt[n] = (qt[n] || 0) + 1; }); });
+    return { id: id, matches: ms.map(function (x) { return { n: x.n, round: x.round, instance: x.instance, name: x.name, red: x.red, blue: x.blue, rs: x.rs, bs: x.bs, started: x.started }; }), qtot: qt, skills: {} };
+  }
+  function mktInput() {
+    var L = curLive(); if (!L) return null;
+    var c = mktPrep(cur, L), curDate = (events[cur] && evDate(events[cur])) || "9999";
+    c.matches.forEach(function (x) { x.red.concat(x.blue).forEach(function (n) { var s = statsOf(n).sk; if (s && !c.skills[n]) c.skills[n] = { driver: s.driver || 0, prog: s.prog || 0 }; }); });
+    var past = Object.keys(LIVE).filter(function (id) { return id !== cur && LIVE[id] && (LIVE[id].matches || []).length; })
+      .map(function (id) { return { id: id, d: (events[id] && evDate(events[id])) || "" }; })
+      .filter(function (e) { return !e.d || e.d <= curDate; }).sort(function (a, b) { return a.d.localeCompare(b.d); })
+      .map(function (e) { return mktPrep(e.id, LIVE[e.id]); });
+    return { cur: c, past: past, seed: 56721, n: MKT_N, ep: MKT_EP, B: 220 };
   }
   function runMarket() {
     var L = curLive(); if (!L) return null;
-    var key = cur + "|" + (L.updated || "") + "|" + ((STREAM[cur] || {}).updated || "");
+    var key = cur + "|" + (L.updated || "") + "|" + ((STREAM[cur] || {}).updated || "") + "|" + Object.keys(LIVE).length;
     if (key === mktKey) return mktVal;
-    var ms = L.matches.filter(function (x) { return (x.red || []).length && (x.blue || []).length; }).slice().sort(function (a, b) { return mktOrder(a) - mktOrder(b); });
-    var R = rng(56721), bots = []; for (var i = 0; i < MKT_N; i++) bots.push(newBot(R, i));
-    var TS = {}, lg = { pts: 0, g: 0 }, respawns = 0, gen = 0, hist = [], brier = 0, correct = 0, settled = 0, passes = [];
-    function st(n) { return TS[n] || (TS[n] = { g: 0, pts: 0, w: 0, mg: 0 }); }
-    function feats(x) {
-      var prior = lg.g ? lg.pts / lg.g : 15, scale = Math.max(8, prior * 0.9);
-      function side(arr) {
-        var a = 0, wr = 0, mg = 0, sk = 0;
-        arr.forEach(function (n) { var t = st(n), sx = statsOf(n).sk; a += (t.pts + 2 * prior) / (t.g + 2); wr += (t.w + 1) / (t.g + 2); mg += t.mg / (t.g + 2); sk += sx ? (sx.driver || 0) + (sx.prog || 0) : 0; });
-        return [a, wr, mg, sk];
+    if (mktBusy === key) return mktVal;
+    var inp = mktInput(); if (!inp) return mktVal;
+    mktBusy = key;
+    function done(k, res) { if (mktBusy !== k) return; mktBusy = ""; mktKey = k; mktVal = res; mktScale = res.scale || 15; if (document.body.dataset.view === "mkt") renderMarket(); }
+    try {
+      if (mktWorker === null) {
+        var src = "var mktCore = " + mktCore.toString() + ";\nself.onmessage = function (e) { self.postMessage({ key: e.data.key, res: mktCore(e.data.inp) }); };";
+        mktWorker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+        mktWorker.onmessage = function (e) { done(e.data.key, e.data.res); };
+        mktWorker.onerror = function (e) { console.error(e); mktWorker = false; var k = mktBusy; if (k) { var i2 = mktInput(); if (i2) setTimeout(function () { done(k, mktCore(i2)); }, 30); } };
       }
-      var r = side(x.red), b = side(x.blue), f1 = (r[0] - b[0]) / scale;
-      return [f1, (r[1] - b[1]) / 2, (r[3] - b[3]) / 60, (r[2] - b[2]) / scale, +x.round !== 2 ? f1 : 0];
-    }
-    function quote(x) {
-      var X = feats(x), num = 0, den = 0, ps = [];
-      bots.forEach(function (b) { var p = botFwd(b, X).p; ps.push(p); num += b.bank * p; den += b.bank; });
-      var q = Math.min(0.97, Math.max(0.03, num / Math.max(den, 1))), red = 0, blue = 0, nR = 0, nB = 0, stakes = [];
-      bots.forEach(function (b, i) {
-        var p = ps[i], f = p > q ? (p - q) / (1 - q) : (q - p) / q, sd = p > q ? 1 : 0, amt = 0;
-        if (f > 0.02) amt = Math.min(b.bank * 0.25, b.bank * b.risk * f);
-        stakes.push([sd, amt]);
-        if (amt > 0) { if (sd) { red += amt; nR++; } else { blue += amt; nB++; } }
-      });
-      return { X: X, q: q, ps: ps, stakes: stakes, red: red, blue: blue, nR: nR, nB: nB };
-    }
-    function done(x) { return x.started && (+x.rs || +x.bs); }
-    var open = [];
-    // Training: replay the tournament MKT_EP times. Each pass starts from zero knowledge
-    // (running stats + banks reset) so every bet only sees what was known before that match;
-    // only the learned weights carry over. Pass 1 is the honest blind score.
-    for (var ep = 0; ep < MKT_EP; ep++) {
-    TS = {}; lg = { pts: 0, g: 0 }; hist = []; brier = 0; correct = 0; settled = 0; open = []; var hits = [], last = ep === MKT_EP - 1;
-    bots.forEach(function (b) { b.bank = 1000; b.bets = 0; b.won = 0; b.staked = 0; b.profit = 0; b.hb = [1000]; });
-    ms.forEach(function (x) {
-      if (!done(x)) { if (open.length < 8) open.push(x); return; }
-      var Q = quote(x), y = +x.rs > +x.bs ? 1 : +x.rs < +x.bs ? 0 : 0.5;
-      if (y !== 0.5 && Q.red > 0 && Q.blue > 0) {
-        var winPool = y ? Q.red : Q.blue, losePool = y ? Q.blue : Q.red;
-        bots.forEach(function (b, i) {
-          var s = Q.stakes[i]; if (!s[1]) return;
-          b.bets++; b.staked += s[1];
-          var win = s[0] === y, d = win ? s[1] / winPool * losePool : -s[1];
-          b.bank += d; b.profit += d; if (win) b.won++;
-          b._lrm = win ? 0.75 : 1.5;
-        });
-      }
-      if (y !== 0.5) {
-        bots.forEach(function (b) { botLearn(b, Q.X, y, b.lr * (b._lrm || 1)); b._lrm = 0; });
-        brier += (Q.q - y) * (Q.q - y); settled++; var hit = (Q.q > 0.5) === (y === 1); if (hit) correct++; hits.push(hit ? 1 : 0);
-      }
-      hist.push({ x: x, q: Q.q, y: y, pool: Q.red + Q.blue, nR: Q.nR, nB: Q.nB });
-      // update running stats after the match (no peeking ahead)
-      var rs = +x.rs, bs = +x.bs;
-      x.red.forEach(function (n) { var t = st(n); t.g++; t.pts += rs; t.mg += rs - bs; if (rs > bs) t.w++; });
-      x.blue.forEach(function (n) { var t = st(n); t.g++; t.pts += bs; t.mg += bs - rs; if (bs > rs) t.w++; });
-      lg.pts += rs * x.red.length + bs * x.blue.length; lg.g += x.red.length + x.blue.length;
-      // respawn broke bots as mutated clones of the richest
-      var rich = bots.slice().sort(function (a, b) { return b.bank - a.bank; }).slice(0, 10);
-      bots.forEach(function (b, i) { if (b.bank < 50) { gen++; respawns++; bots[i] = cloneBot(R, rich[Math.floor(R() * rich.length)], b.id, gen); } });
-      if (last) bots.forEach(function (b) { (b.hb || (b.hb = [])).push(b.bank); });
-    });
-    passes.push({ correct: correct, settled: settled, brier: settled ? brier / settled : null, hits: hits });
-    }
-    var openQ = open.map(function (x) { var Q = quote(x); return { x: x, q: Q.q, red: Q.red, blue: Q.blue, nR: Q.nR, nB: Q.nB, live: !!x.started, ps: Q.ps }; });
-    mktScale = Math.max(8, (lg.g ? lg.pts / lg.g : 15) * 0.9);
-    var tot = bots.reduce(function (a, b) { return a + b.bank; }, 0), trust = MKT_F.map(function (_, k) { return bots.reduce(function (a, b) { return a + b.bank * b.w[k]; }, 0) / tot; });
-    mktVal = { bots: bots, hist: hist, open: openQ, passes: passes, brier: settled ? brier / settled : null, correct: correct, settled: settled, respawns: respawns, trust: trust };
-    mktKey = key; return mktVal;
+      if (mktWorker) { mktWorker.postMessage({ key: key, inp: inp }); return mktVal; }
+    } catch (e) { mktWorker = false; }
+    setTimeout(function () { try { done(key, mktCore(inp)); } catch (e) { console.error(e); mktBusy = ""; } }, 30);
+    return mktVal;
   }
   function svgLine(series, o) {
     // series: [{v:[..], c:color, dash:bool}], values in [lo,hi]
@@ -1915,10 +2108,31 @@
   function mktPair(x) { return '<span class="x-mk__al x-mk__al--r">' + x.red.map(esc).join(" ") + '</span><span class="x-mk__vs">vs</span><span class="x-mk__al x-mk__al--b">' + x.blue.map(esc).join(" ") + "</span>"; }
   function mktBar(q) { var r = Math.round(q * 100); return '<div class="x-mk__bar"><i style="width:' + r + '%"></i><span>' + r + '%</span><span>' + (100 - r) + "%</span></div>"; }
   function money(v) { return "$" + (Math.abs(v) >= 1e4 ? (v / 1000).toFixed(1) + "k" : Math.round(v).toLocaleString()); }
-
-  // ---------- live mode: bots trade the featured match in real time ----------
-  var LV = null, lvTimer = 0;
-  function lvKey(x) { return (x.round || "") + "-" + (x.instance || "") + "-" + (x.n || "") + "|" + x.red.join(",") + "|" + x.blue.join(","); }
+  // ---------- human picks vs the bots ----------
+  var PICKS = {}, myName = (function () { try { return localStorage.getItem("rs-pick-name") || ""; } catch (e) { return ""; } })();
+  function isPickKey(k) { return /^t:[^:]+:pick~/.test(k || ""); }
+  function ingestPick(r) { var m = /^t:([^:]+):pick~(.+)$/.exec(r.team); if (!m) return; (PICKS[m[1]] = PICKS[m[1]] || {})[m[2]] = (r.data && r.data.picks) || {}; }
+  function mkKey(x) { return (x.round || "") + "-" + (x.instance || "") + "-" + (x.n || ""); }
+  function savePick(x, side) {
+    if (!myName) { var n = (prompt("Your name for the human leaderboard?") || "").trim().slice(0, 20).replace(/[^\w .-]/g, ""); if (!n) return; myName = n; try { localStorage.setItem("rs-pick-name", n); } catch (e) {} }
+    var bag = (PICKS[cur] = PICKS[cur] || {}), mine = bag[myName] = bag[myName] || {}, k = mkKey(x);
+    mine[k] = mine[k] === side ? undefined : side; if (!mine[k]) delete mine[k];
+    renderMarket();
+    if (sb) sb.from("scout").upsert({ team: "t:" + cur + ":pick~" + myName, data: { picks: mine }, updated_at: new Date().toISOString() }).then(function (r) { if (r.error) setSave("Pick not saved", "is-err"); });
+  }
+  function humanBoard(M) {
+    var bag = PICKS[cur] || {}, res = {}, settled = {};
+    M.hist.forEach(function (h) { if (h.y !== 0.5) settled[mkKey(h.x)] = h; });
+    var rows = Object.keys(bag).map(function (name) {
+      var p = bag[name], n = 0, c = 0, mc = 0;
+      Object.keys(p).forEach(function (k) { var h = settled[k]; if (!h) return; n++; if ((p[k] === "red") === (h.y === 1)) c++; if ((h.q >= 0.5) === (h.y === 1)) mc++; });
+      return { name: name, n: n, c: c, mc: mc, open: Object.keys(p).length - n };
+    }).filter(function (r) { return r.n || r.open; }).sort(function (a, b) { return (b.c - b.mc) - (a.c - a.mc) || b.c - a.c; });
+    return rows;
+  }
+  // ---------- live mode: bots trade the featured match in real time, reacting to the stream ----------
+  var LV = null, lvTimer = 0, LVB = 220;
+  function lvKey(x) { return mkKey(x) + "|" + x.red.join(",") + "|" + x.blue.join(","); }
   function lvShuffle(n, seed) { var R = rng(seed), a = []; for (var i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function lvScore(x) {
     var S = streamNow(); if (!S || S.rs == null || S.bs == null) return null;
@@ -1927,123 +2141,163 @@
     var m = /^(\d):(\d\d)$/.exec(S.clock || ""), left = m ? +m[1] * 60 + +m[2] : null;
     return { rs: +S.rs, bs: +S.bs, left: left, phase: S.phase || "", clock: S.clock || "" };
   }
-  function lvP(p, sc) {
+  function lvP(p, b, sc) {
     if (!sc) return p;
-    var frac = sc.left == null ? 0.5 : Math.max(0, Math.min(1, 1 - sc.left / 105)), z = Math.log(p / (1 - p)) + (sc.rs - sc.bs) / mktScale * (1 + 4 * frac * frac);
+    // stream: score lead matters more as the clock runs down; auton leads count less
+    var frac = sc.phase === "auton" ? 0.05 : sc.left == null ? 0.5 : Math.max(0, Math.min(1, 1 - sc.left / 105));
+    var z = Math.log(p / (1 - p)) + (b.ip || 1) * (sc.rs - sc.bs) / mktScale * (0.4 + 4 * frac * frac);
     return Math.min(0.995, Math.max(0.005, 1 / (1 + Math.exp(-z))));
   }
+  function lvCost(qR, qB) { var m = Math.max(qR, qB); return m + LVB * Math.log(Math.exp((qR - m) / LVB) + Math.exp((qB - m) / LVB)); }
+  function lvPrice() { return 1 / (1 + Math.exp((LV.qB - LV.qR) / LVB)); }
   function lvStart(o, bots) {
     var k = lvKey(o.x); if (LV && LV.key === k) { LV.o = o; LV.bots = bots; return; }
-    var S0 = 150;
     LV = { key: k, o: o, bots: bots, order: lvShuffle(bots.length, 56721 + (+o.x.n || 0) * 31 + (+o.x.instance || 0)), i: 0, round: 1,
-      red: o.q * S0, blue: (1 - o.q) * S0, st: {}, hist: [o.q], feed: [], bets: 0, scoreKey: "" };
+      qR: 0, qB: 0, cash: {}, hist: [0.5], feed: [], bets: 0, vol: 0, scoreKey: "" };
   }
   function lvTick() {
     if (!LV || document.body.dataset.view !== "mkt" || document.hidden) return;
-    var o = LV.o, sc = o.live ? lvScore(o.x) : null, sk = sc ? sc.rs + ":" + sc.bs : "";
-    if (sc && sk !== LV.scoreKey) { LV.scoreKey = sk; if (LV.i >= LV.order.length) { LV.i = 0; LV.round++; LV.order = lvShuffle(LV.bots.length, 99 + LV.round * 7 + sc.rs * 13 + sc.bs); } LV.feed.unshift({ t: "score", txt: "Score " + sc.rs + "–" + sc.bs + (sc.clock ? " · " + sc.clock : "") }); }
+    var o = LV.o, sc = o.live ? lvScore(o.x) : null, sk = sc ? sc.rs + ":" + sc.bs + ":" + sc.phase : "";
+    if (sc && sk !== LV.scoreKey) {
+      LV.scoreKey = sk; LV.i = 0; LV.round++; LV.order = lvShuffle(LV.bots.length, 99 + LV.round * 7 + sc.rs * 13 + sc.bs);
+      LV.feed.unshift({ t: "score", txt: (sc.phase ? sc.phase[0].toUpperCase() + sc.phase.slice(1) + " · " : "") + sc.rs + "–" + sc.bs + (sc.clock ? " · " + sc.clock : "") });
+    }
     var acted = 0, tries = 0;
-    while (acted < 2 && tries < 12 && LV.i < LV.order.length) {
-      tries++; var j = LV.order[LV.i++], b = LV.bots[j]; if (!b || b.bank < 1) continue;
-      var p = lvP(o.ps[j], sc), price = LV.red / (LV.red + LV.blue), f = p > price ? (p - price) / (1 - price) : (price - p) / price;
-      if (f < 0.03) continue;
-      var sd = p > price ? "red" : "blue", have = (LV.st[j] || 0), amt = Math.min(b.bank * 0.25, b.bank * b.risk * f) - have;
-      if (amt < 2) continue;
-      amt = Math.round(amt); LV.st[j] = have + amt; LV[sd] += amt; LV.bets++; acted++;
-      LV.feed.unshift({ t: "bet", name: b.name, side: sd, amt: amt, p: p, at: LV.red / (LV.red + LV.blue) });
+    while (acted < 2 && tries < 14 && LV.i < LV.order.length) {
+      tries++; var j = LV.order[LV.i++], b = LV.bots[j]; if (!b || !o.ps) continue;
+      var bank = b.bank - (LV.cash[j] || 0); if (bank < 5) continue;
+      var p = lvP(o.ps[j], b, sc), cur = lvPrice(), edge = Math.abs(p - cur); if (edge < 0.02) continue;
+      var side = p > cur ? 1 : 0, target = cur + (p - cur) * Math.min(1, b.risk), lt = Math.log(target / (1 - target));
+      var dq = side ? (LV.qB + LVB * lt) - LV.qR : (LV.qR - LVB * lt) - LV.qB; if (dq <= 0) continue;
+      var c0 = lvCost(LV.qR, LV.qB), cf = function (d) { return side ? lvCost(LV.qR + d, LV.qB) - c0 : lvCost(LV.qR, LV.qB + d) - c0; }, cap = bank * 0.2 * Math.min(1, edge * 4 + 0.2);
+      if (cf(dq) > cap) { var lo = 0, hi = dq; for (var it = 0; it < 16; it++) { var mid = (lo + hi) / 2; if (cf(mid) > cap) hi = mid; else lo = mid; } dq = lo; }
+      if (dq < 1) continue;
+      var spend = cf(dq); if (side) LV.qR += dq; else LV.qB += dq;
+      LV.cash[j] = (LV.cash[j] || 0) + spend; LV.vol += spend; LV.bets++; acted++;
+      LV.feed.unshift({ t: "bet", name: b.name, sp: b.spName || "", side: side ? "red" : "blue", amt: Math.round(spend), p: p, live: !!sc });
     }
     if (LV.feed.length > 40) LV.feed.length = 40;
-    LV.hist.push(LV.red / (LV.red + LV.blue)); if (LV.hist.length > 240) LV.hist.shift();
+    LV.hist.push(lvPrice()); if (LV.hist.length > 300) LV.hist.shift();
     paintLive();
   }
   function paintLive() {
     var el = $("mkLive"); if (!el || !LV) return;
-    var o = LV.o, x = o.x, q = LV.red / (LV.red + LV.blue), usR = x.red.indexOf(US) > -1, usIn = usR || x.blue.indexOf(US) > -1;
+    var o = LV.o, x = o.x, q = lvPrice(), usR = x.red.indexOf(US) > -1, usIn = usR || x.blue.indexOf(US) > -1;
     var sc = o.live ? lvScore(x) : null, done = LV.i >= LV.order.length;
-    var status = o.live ? (sc ? "In play · " + (sc.phase || "match") + (sc.clock ? " " + sc.clock : "") : "On field · in-play trading") : (done ? "All bots in · waiting for the match" : "Pre-match betting");
+    var status = o.live ? (sc ? "Watching stream · " + (sc.phase || "live") + (sc.clock ? " " + sc.clock : "") : "On field · no stream feed") : (done ? "All bots in · waiting" : "Pre-match betting");
     var feed = LV.feed.slice(0, 9).map(function (f, i) {
       if (f.t === "score") return '<div class="x-lv__f is-score"><b>' + esc(f.txt) + "</b><small>bots re-price</small></div>";
-      return '<div class="x-lv__f' + (i === 0 ? " is-new" : "") + '"><span class="x-lv__dot x-lv__dot--' + f.side + '"></span><b>' + esc(f.name) + '</b><span>$' + f.amt + " on " + f.side + '</span><small>thinks ' + Math.round((f.side === "red" ? f.p : 1 - f.p) * 100) + "%</small></div>";
+      return '<div class="x-lv__f' + (i === 0 ? " is-new" : "") + '"><span class="x-lv__dot x-lv__dot--' + f.side + '"></span><b>' + esc(f.name) + '</b><span>$' + f.amt + " on " + f.side + (f.sp ? '<em class="x-lv__sp"> · ' + esc(f.sp) + "</em>" : "") + '</span><small>thinks ' + Math.round((f.side === "red" ? f.p : 1 - f.p) * 100) + "%</small></div>";
     }).join("") || '<p class="x-mb__note">Bots are reading the stats…</p>';
     el.innerHTML = '<div class="x-lv__top"><p class="x-label"><span class="x-lv__pulse"></span>Live · ' + (usIn ? "our match · " : "") + esc(liveLabel(x)) + '</p><span class="x-mk__pill' + (o.live ? " is-live" : "") + '">' + esc(status) + "</span></div>" +
       (sc ? '<div class="x-lv__score"><span class="x-mk__al x-mk__al--r">' + sc.rs + '</span><small>' + esc(sc.clock || "") + '</small><span class="x-mk__al x-mk__al--b">' + sc.bs + "</span></div>" : "") +
       '<div class="x-mk__pair">' + mktPair(x) + "</div>" + mktBar(q) +
-      '<div class="x-lv__nums"><span><b>' + (usIn ? Math.round((usR ? q : 1 - q) * 100) + "%" : Math.round(Math.max(q, 1 - q) * 100) + "%") + "</b>" + (usIn ? "us, live" : (q >= 0.5 ? "red" : "blue") + ", live") + "</span><span><b>" + money(LV.red + LV.blue - 150) + "</b>bet so far</span><span><b>" + LV.bets + "</b>bets · round " + LV.round + "</span></div>" +
+      '<div class="x-lv__nums"><span><b>' + (usIn ? Math.round((usR ? q : 1 - q) * 100) + "%" : Math.round(Math.max(q, 1 - q) * 100) + "%") + "</b>" + (usIn ? "us, live" : (q >= 0.5 ? "red" : "blue") + ", live") + "</span><span><b>" + money(LV.vol) + "</b>traded</span><span><b>" + LV.bets + "</b>trades · round " + LV.round + "</span></div>" +
       svgLine([{ v: LV.hist.length > 1 ? LV.hist : [q, q], c: "#e5484d", fill: true, w: 2 }], { lo: 0, hi: 1, grid: [0.25, 0.5, 0.75], fmt: function (v) { return Math.round(v * 100) + "%"; }, label: "Live red price", h: 90 }) +
       '<div class="x-lv__feed">' + feed + "</div>";
+  }
+  // ---------- bot profile ----------
+  function openBot(id) {
+    var M = mktVal; if (!M) return; var b = M.bots.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    var mx = Math.max.apply(null, b.w.map(Math.abs).concat([0.01]));
+    var w = M.F.map(function (f, k) { if (!b.m[k]) return ""; var v = b.w[k]; return '<div class="x-mk__tr"><span>' + f + '</span><span class="x-mk__trb"><i class="' + (v < 0 ? "is-neg" : "") + '" style="width:' + Math.round(Math.abs(v) / mx * 100) + '%"></i></span><b>' + v.toFixed(2) + "</b></div>"; }).join("");
+    var log = (b.log || []).slice().reverse().slice(0, 12).map(function (l) { var up = l.pay > l.cost; return '<div class="x-mk__set"><span class="x-mk__ok ' + (up ? "is-up" : "is-down") + '">' + (up ? "✓" : "✗") + '</span><span class="x-mk__lbn"><b>' + esc(l.m) + " · $" + l.cost + " on " + l.side + "</b><small>thought " + (l.side === "red" ? l.q : 100 - l.q) + "%</small></span><span class=\"x-mk__lbm\"><b class=\"" + (up ? "is-up" : "is-down") + "\">" + (l.pay - l.cost >= 0 ? "+" : "−") + "$" + Math.abs(l.pay - l.cost) + "</b></span></div>"; }).join("");
+    $("bTitle").textContent = b.name;
+    $("bBody").innerHTML = '<div class="x-mk__card"><p class="x-label">' + esc(b.spName || "") + (b.gen ? " · generation " + b.gen : " · original") + "</p>" +
+      '<div class="x-lv__nums"><span><b>' + money(b.bank) + "</b>bank</span><span><b>" + b.won + "-" + (b.bets - b.won) + "</b>bets won-lost</span><span><b>" + Math.round(b.risk * 100) + "%</b>risk appetite</span></div>" +
+      svgLine([{ v: (b.hb || []).length > 1 ? b.hb : [1000, b.bank], c: b.profit >= 0 ? "#30a46c" : "#e5484d", fill: true }], { lo: 0, hi: Math.max(2000, Math.max.apply(null, (b.hb || [0]).concat([b.bank])) * 1.1), grid: [1000], fmt: function () { return "$1k"; }, label: "Bank over the tournament", h: 110 }) + "</div>" +
+      '<div class="x-mk__card"><p class="x-label">What it looks at</p>' + w + '<p class="x-mb__note">Its learned weights. It only sees the stats its species uses. Stream reaction ' + b.ip.toFixed(1) + "×.</p></div>" +
+      '<div class="x-mk__card"><p class="x-label">Recent bets</p>' + (log || '<p class="x-mb__note">No bets yet.</p>') + "</div>";
+    $("botSheet").hidden = false;
   }
   function renderMarket() {
     var box = $("mktBoard"); if (!box || !loaded) return;
     var M = null; try { M = runMarket(); } catch (e) { console.error(e); }
-    if (!M) { box.innerHTML = '<p class="x-mb__note">The market opens once live match results are coming in.</p>'; return; }
+    if (!M) { box.innerHTML = curLive() ? '<div class="x-mk__card x-mk__loading"><span class="x-lv__pulse"></span><b>Training 200 bots…</b><p class="x-mb__note">Replaying past events and today\'s matches. A few seconds.</p></div>' : '<p class="x-mb__note">The market opens once live match results are coming in.</p>'; return; }
     var keepL = box.querySelector(".x-mkL"), keepR = box.querySelector(".x-mkR"), sL = keepL ? keepL.scrollTop : 0, sR = keepR ? keepR.scrollTop : 0;
     var RED = "#e5484d", BLUE = "#3e63dd", GREEN = "#30a46c", MUTE = "#8b8d98";
-    var P0 = M.passes[0] || M, PL = M.passes[M.passes.length - 1] || M;
-    var ourOpen = M.open.find(function (o) { return o.x.red.concat(o.x.blue).indexOf(US) > -1; });
-    var feat = ourOpen || M.open[0], hero = "";
-    if (feat) {
-      var usRed = feat.x.red.indexOf(US) > -1, usIn = usRed || feat.x.blue.indexOf(US) > -1, usP = usRed ? feat.q : 1 - feat.q;
-      var big = usIn ? usP : Math.max(feat.q, 1 - feat.q), bigC = usIn ? (usP >= 0.5 ? GREEN : RED) : (feat.q >= 0.5 ? RED : BLUE);
-      var C = 2 * Math.PI * 42, arc = (big * C).toFixed(1);
-      hero = '<div class="x-mk__hero' + (usIn ? " is-us" : "") + '">' +
-        '<div class="x-mk__heroTop"><p class="x-label">' + (usIn ? "Our next match" : "Next market") + " · " + esc(liveLabel(feat.x)) + "</p>" + (feat.live ? '<span class="x-mk__pill is-live">On field</span>' : '<span class="x-mk__pill">Betting open</span>') + "</div>" +
-        '<div class="x-mk__heroMid"><div class="x-mk__gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="x-mk__gtrack"/><circle cx="50" cy="50" r="42" fill="none" stroke="' + bigC + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + arc + " " + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg><div><b>' + Math.round(big * 100) + "%</b><small>" + (usIn ? "we win" : (feat.q >= 0.5 ? "red" : "blue") + " wins") + "</small></div></div>" +
-        '<div class="x-mk__heroSide"><div class="x-mk__pair">' + mktPair(feat.x) + "</div>" + mktBar(feat.q) +
-        '<div class="x-mk__heroStats"><span><b>' + money(feat.red + feat.blue) + "</b>pool</span><span><b>" + feat.nR + "</b>bots on red</span><span><b>" + feat.nB + "</b>bots on blue</span></div></div></div></div>";
-    }
+    var P0 = M.passes[0], PL = M.passes[M.passes.length - 1], H = M.hold;
     var isUs = function (o) { return o.x.red.concat(o.x.blue).indexOf(US) > -1; };
+    var ourOpen = M.open.find(isUs), feat = ourOpen || M.open[0];
     var lvO = M.open.find(function (o) { return o.live && isUs(o); }) || M.open.find(function (o) { return o.live; }) || feat;
     if (lvO) lvStart(lvO, M.bots); else LV = null;
     if (!lvTimer) lvTimer = setInterval(lvTick, 700);
+    var hero = "";
+    if (feat && feat !== lvO) {
+      var usRed = feat.x.red.indexOf(US) > -1, usIn = usRed || feat.x.blue.indexOf(US) > -1, usP = usRed ? feat.q : 1 - feat.q;
+      var big = usIn ? usP : Math.max(feat.q, 1 - feat.q), bigC = usIn ? (usP >= 0.5 ? GREEN : RED) : (feat.q >= 0.5 ? RED : BLUE), C = 2 * Math.PI * 42;
+      hero = '<div class="x-mk__hero' + (usIn ? " is-us" : "") + '"><div class="x-mk__heroTop"><p class="x-label">' + (usIn ? "Our next match" : "Next market") + " · " + esc(liveLabel(feat.x)) + '</p><span class="x-mk__pill">Betting open</span></div>' +
+        '<div class="x-mk__heroMid"><div class="x-mk__gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="x-mk__gtrack"/><circle cx="50" cy="50" r="42" fill="none" stroke="' + bigC + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (big * C).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg><div><b>' + Math.round(big * 100) + "%</b><small>" + (usIn ? "we win" : (feat.q >= 0.5 ? "red" : "blue") + " wins") + "</small></div></div>" +
+        '<div class="x-mk__heroSide"><div class="x-mk__pair">' + mktPair(feat.x) + "</div>" + mktBar(feat.q) + '<div class="x-mk__heroStats"><span><b>' + money(feat.pool) + "</b>traded</span><span><b>" + feat.nR + "</b>bots on red</span><span><b>" + feat.nB + "</b>bots on blue</span></div></div></div></div>";
+    }
+    function pct(c, n) { return n ? Math.round(c / n * 100) + "%" : "–"; }
     var kpi = '<div class="x-mk__kpis">' +
-      '<div><small>Blind accuracy</small><b>' + (P0.settled ? Math.round(P0.correct / P0.settled * 100) + "%" : "–") + "</b><i>" + P0.correct + "/" + P0.settled + " on first replay</i></div>" +
-      '<div><small>After training</small><b>' + (PL.settled ? Math.round(PL.correct / PL.settled * 100) + "%" : "–") + "</b><i>replay " + M.passes.length + "</i></div>" +
-      '<div><small>Brier</small><b>' + (PL.brier === null ? "–" : PL.brier.toFixed(3)) + "</b><i>was " + (P0.brier === null ? "–" : P0.brier.toFixed(3)) + " · coin 0.250</i></div>" +
-      '<div><small>Respawns</small><b>' + M.respawns + "</b><i>broke bots replaced</i></div></div>";
-    // Chart: our odds each match
+      '<div><small>Honest test</small><b>' + (H ? pct(H.correct, H.n) : "–") + "</b><i>" + (H ? H.correct + "/" + H.n + " unseen matches" : "needs 15 matches") + "</i></div>" +
+      '<div><small>Plain OPR</small><b>' + (H ? pct(H.opr.correct, H.opr.n) : "–") + "</b><i>same test, no bots</i></div>" +
+      '<div><small>Brier (test)</small><b>' + (H && H.brier != null ? H.brier.toFixed(3) : "–") + "</b><i>OPR " + (H && H.opr.brier != null ? H.opr.brier.toFixed(3) : "–") + " · coin 0.250</i></div>" +
+      '<div><small>Evolution</small><b>' + M.deaths + "</b><i>bots replaced · gen " + M.gens + "</i></div></div>";
+    var verdict = H ? (H.brier <= H.opr.brier ? "The bots beat a plain OPR model on matches they never trained on." : "Plain OPR still edges the bots on unseen matches. More events will help.") : "";
+    var test = H ? '<div class="x-mk__card"><p class="x-label">Honest test</p><p class="x-mk__lead">' + verdict + '</p><p class="x-mb__note">Trained on the first ' + H.trainN + " matches" + (M.pre.length ? " plus " + M.pre.map(function (p) { return p.id.replace(/-\d{4}$/, "").replace(/-/g, " ") + " (" + p.n + ")"; }).join(", ") : "") + ", then scored on the last " + H.n + ". Skills count in proportion to how many matches a team had played, since skills runs aren't timestamped.</p></div>" : "";
     var ours = M.hist.filter(function (h) { return h.x.red.concat(h.x.blue).indexOf(US) > -1; });
     var ourV = ours.map(function (h) { return h.x.red.indexOf(US) > -1 ? h.q : 1 - h.q; });
     var ourDots = ours.map(function (h, i) { var r = h.x.red.indexOf(US) > -1, w = h.y === 0.5 ? null : (h.y === 1) === r; return { i: i, c: w === null ? MUTE : w ? GREEN : RED }; });
-    if (feat && ourOpen) { ourV.push(ourOpen.x.red.indexOf(US) > -1 ? ourOpen.q : 1 - ourOpen.q); ourDots.push({ i: ourV.length - 1, c: "var(--text-primary)", r: 4.5 }); }
+    if (ourOpen) { ourV.push(ourOpen.x.red.indexOf(US) > -1 ? ourOpen.q : 1 - ourOpen.q); ourDots.push({ i: ourV.length - 1, c: "var(--text-primary)", r: 4.5 }); }
     var wins = ourDots.filter(function (d) { return d.c === GREEN; }).length, losses = ourDots.filter(function (d) { return d.c === RED; }).length;
     var chOurs = '<div class="x-mk__card"><div class="x-mk__ch"><p class="x-label">Our odds, match by match</p><span class="x-mk__leg"><i style="background:' + GREEN + '"></i>won <i style="background:' + RED + '"></i>lost' + (ourOpen ? ' <i style="background:var(--text-primary)"></i>next' : "") + "</span></div>" +
-      svgLine([{ v: ourV, c: BLUE, fill: true, dots: ourDots, w: 2.2 }], { lo: 0, hi: 1, grid: [0.25, 0.5, 0.75], fmt: function (v) { return Math.round(v * 100) + "%"; }, label: "Market odds for 56721K each match", h: 130 }) +
-      '<p class="x-mb__note">' + wins + "-" + losses + " so far. Each dot is what the trained market would have given us before that match.</p></div>";
-    // Chart: accuracy while replaying, blind vs trained
+      svgLine([{ v: ourV, c: BLUE, fill: true, dots: ourDots, w: 2.2 }], { lo: 0, hi: 1, grid: [0.25, 0.5, 0.75], fmt: function (v) { return Math.round(v * 100) + "%"; }, label: "Market odds for us each match", h: 130 }) +
+      '<p class="x-mb__note">' + wins + "-" + losses + " so far. Each dot is the trained market's price before that match.</p></div>";
     var k = 12, rb = rolling(P0.hits || [], k).slice(k - 1), rt = rolling(PL.hits || [], k).slice(k - 1);
-    var chAcc = '<div class="x-mk__card"><div class="x-mk__ch"><p class="x-label">Picking winners as the day goes</p><span class="x-mk__leg"><i style="background:' + MUTE + '"></i>replay 1 <i style="background:' + GREEN + '"></i>replay ' + M.passes.length + "</span></div>" +
+    var chAcc = '<div class="x-mk__card"><div class="x-mk__ch"><p class="x-label">Picking winners as the day goes</p><span class="x-mk__leg"><i style="background:' + MUTE + '"></i>first replay <i style="background:' + GREEN + '"></i>trained</span></div>' +
       svgLine([{ v: rb, c: MUTE, dash: true, w: 1.8 }, { v: rt, c: GREEN, w: 2.4 }], { lo: 0.25, hi: 1, grid: [0.5, 0.75, 1], fmt: function (v) { return Math.round(v * 100) + "%"; }, label: "Rolling accuracy", h: 120 }) +
-      '<p class="x-mb__note">Share of the last ' + k + " favorites that won, match by match in tournament order.</p></div>";
-    // Chart: per replay bars
-    var mx = 1, bars = M.passes.map(function (p, i) { var a = p.settled ? p.correct / p.settled : 0; return '<div class="x-mk__vb"><span style="height:' + Math.round(Math.max(0, (a - 0.5) / 0.5) * 100) + '%"></span><b>' + Math.round(a * 100) + "%</b><small>" + (i + 1) + "</small></div>"; }).join("");
-    var chPass = '<div class="x-mk__card"><p class="x-label">Training · accuracy per replay</p><div class="x-mk__vbars">' + bars + '</div><p class="x-mb__note">Every replay only knows what was known before each match. Bars start at 50%.</p></div>';
-    // Wealth histogram
+      '<p class="x-mb__note">Share of the last ' + k + " favorites that won. The trained line has seen these matches, so trust the honest test more.</p></div>";
+    var cal = M.calib.filter(function (c) { return c.n; });
+    var chCal = '<div class="x-mk__card"><p class="x-label">Calibration · does 70% mean 70%?</p><div class="x-mk__cal">' + cal.map(function (c) {
+      return '<div><span class="x-mk__calS" style="height:' + Math.round(c.said * 100) + '%"></span><span class="x-mk__calH" style="height:' + Math.round(c.hit * 100) + '%"></span><small>' + c.lo + "s</small><i>" + c.n + "</i></div>";
+    }).join("") + '</div><span class="x-mk__leg"><i style="background:' + MUTE + '"></i>market said <i style="background:' + GREEN + '"></i>favorite actually won</span><p class="x-mb__note">From the first blind replay of today. Bars that match mean honest odds.</p></div>';
+    var bars = M.passes.map(function (p, i) { var a = p.settled ? p.correct / p.settled : 0; return '<div class="x-mk__vb"><span style="height:' + Math.round(Math.max(0, (a - 0.5) / 0.5) * 100) + '%"></span><b>' + Math.round(a * 100) + "%</b><small>" + (i + 1) + "</small></div>"; }).join("");
+    var chPass = '<div class="x-mk__card"><p class="x-label">Training · accuracy per replay</p><div class="x-mk__vbars">' + bars + '</div><p class="x-mb__note">Each replay only knows what was known before each match. Between replays the worst 30% of each species die and the best breed.</p></div>';
+    var spMax = Math.max.apply(null, M.species.map(function (s) { return s.share; }).concat([0.01]));
+    var spCard = '<div class="x-mk__card"><p class="x-label">Species · share of the money</p>' + M.species.map(function (s) {
+      return '<div class="x-mk__sp"><span class="x-mk__lbn"><b>' + esc(s.name) + "</b><small>" + esc(s.feats.join(", ")) + '</small></span><span class="x-mk__trb"><i style="width:' + Math.round(s.share / spMax * 100) + '%"></i></span><b>' + Math.round(s.share * 100) + "%</b></div>";
+    }).join("") + '<p class="x-mb__note">25 bots each. Contrarians fade the crowd. Stream watchers react hardest to the live score.</p></div>';
     var bins = [0, 250, 500, 750, 1000, 1250, 1500, 2000, 3000, 1e9], cnt = bins.slice(1).map(function () { return 0; });
     M.bots.forEach(function (b) { for (var j = 0; j < bins.length - 1; j++) if (b.bank < bins[j + 1]) { cnt[j]++; break; } });
     var cmax = Math.max.apply(null, cnt.concat([1])), labs = ["<250", "250", "500", "750", "1k", "1.25k", "1.5k", "2k", "3k+"];
-    var chWealth = '<div class="x-mk__card"><p class="x-label">Where the money is · ' + MKT_N + ' bots</p><div class="x-mk__hist">' + cnt.map(function (c, j) { return '<div><span style="height:' + Math.round(c / cmax * 100) + "%;background:" + (bins[j] >= 1000 ? GREEN : bins[j + 1] <= 750 ? RED : MUTE) + '"></span><small>' + labs[j] + "</small></div>"; }).join("") + '</div><p class="x-mb__note">Every bot started with $1,000. Green made money, red lost it.</p></div>';
-    var openL = '<div class="x-mk__card"><p class="x-label">Open markets</p>' + (M.open.length ? M.open.map(function (o) {
-      var us = o.x.red.concat(o.x.blue).indexOf(US) > -1;
-      return '<div class="x-mk__row' + (us ? " is-us" : "") + '"><div class="x-mk__rh"><b>' + esc(liveLabel(o.x)) + "</b><small>" + (o.live ? "on field · closed" : o.red + o.blue > 0 ? money(o.red + o.blue) + " pool" : "no takers, too lopsided") + "</small></div>" + '<div class="x-mk__pair">' + mktPair(o.x) + "</div>" + mktBar(o.q) + "</div>";
+    var chWealth = '<div class="x-mk__card"><p class="x-label">Where the money is · ' + MKT_N + ' bots</p><div class="x-mk__hist">' + cnt.map(function (c, j) { return '<div><span style="height:' + Math.round(c / cmax * 100) + "%;background:" + (bins[j] >= 1000 ? GREEN : bins[j + 1] <= 750 ? RED : MUTE) + '"></span><small>' + labs[j] + "</small></div>"; }).join("") + '</div><p class="x-mb__note">Every bot starts the replay with $1,000. Green made money, red lost it.</p></div>';
+    var mine = (PICKS[cur] || {})[myName] || {};
+    var openL = '<div class="x-mk__card"><p class="x-label">Open markets · make your pick</p>' + (M.open.length ? M.open.map(function (o) {
+      var us = isUs(o), pk = mine[mkKey(o.x)];
+      return '<div class="x-mk__row' + (us ? " is-us" : "") + '"><div class="x-mk__rh"><b>' + esc(liveLabel(o.x)) + "</b><small>" + (o.live ? "on field · closed" : money(o.pool) + " traded") + "</small></div>" + '<div class="x-mk__pair">' + mktPair(o.x) + "</div>" + mktBar(o.q) +
+        (o.live ? "" : '<div class="x-mk__pick"><button type="button" data-pick="red" data-mk="' + esc(mkKey(o.x)) + '" aria-pressed="' + (pk === "red") + '">Red wins</button><button type="button" data-pick="blue" data-mk="' + esc(mkKey(o.x)) + '" aria-pressed="' + (pk === "blue") + '">Blue wins</button></div>') + "</div>";
     }).join("") : '<p class="x-mb__note">No open matches right now.</p>') + "</div>";
+    var hb = humanBoard(M);
+    var humans = '<div class="x-mk__card"><p class="x-label">Humans vs bots</p>' + (hb.length ? hb.map(function (r, i) {
+      var d = r.c - r.mc;
+      return '<div class="x-mk__lb x-mk__lb--h"><span class="x-mk__rk' + (i === 0 ? " is-top" : "") + '">' + (i + 1) + '</span><span class="x-mk__lbn"><b>' + esc(r.name) + (r.name === myName ? " (you)" : "") + "</b><small>" + r.c + "/" + r.n + " right · market " + r.mc + "/" + r.n + (r.open ? " · " + r.open + " pending" : "") + '</small></span><span class="x-mk__lbm"><b class="' + (d >= 0 ? "is-up" : "is-down") + '">' + (d >= 0 ? "+" : "") + d + "</b><small>vs bots</small></span></div>";
+    }).join("") : '<p class="x-mb__note">Pick red or blue on any open match. Once it\'s played, you\'re scored against the market on the same matches.</p>') + "</div>";
     var top = M.bots.slice().sort(function (a, b) { return b.bank - a.bank; }).slice(0, 10);
-    var lb = '<div class="x-mk__card"><p class="x-label">Leaderboard · top 10 of ' + MKT_N + "</p>" + top.map(function (b, i) {
-      var kk = 0; b.w.forEach(function (v, j) { if (Math.abs(v) > Math.abs(b.w[kk])) kk = j; });
-      return '<div class="x-mk__lb"><span class="x-mk__rk' + (i < 3 ? " is-top" : "") + '">' + (i + 1) + '</span><span class="x-mk__lbn"><b>' + esc(b.name) + "</b><small>trusts " + MKT_F[kk].toLowerCase() + " · " + b.won + "-" + (b.bets - b.won) + (b.gen ? " · gen " + b.gen : "") + "</small></span>" + svgSpark(b.hb, b.profit >= 0 ? GREEN : RED) + '<span class="x-mk__lbm"><b>' + money(b.bank) + '</b><small class="' + (b.profit >= 0 ? "is-up" : "is-down") + '">' + (b.profit >= 0 ? "+" : "") + Math.round(b.profit / Math.max(1, b.staked) * 100) + "% ROI</small></span></div>";
+    var lb = '<div class="x-mk__card"><p class="x-label">Leaderboard · top 10 of ' + MKT_N + " · tap a bot</p>" + top.map(function (b, i) {
+      return '<button type="button" class="x-mk__lb" data-bot="' + b.id + '"><span class="x-mk__rk' + (i < 3 ? " is-top" : "") + '">' + (i + 1) + '</span><span class="x-mk__lbn"><b>' + esc(b.name) + "</b><small>" + esc(b.spName || "") + " · " + b.won + "-" + (b.bets - b.won) + "</small></span>" + svgSpark(b.hb, b.profit >= 0 ? GREEN : RED) + '<span class="x-mk__lbm"><b>' + money(b.bank) + '</b><small class="' + (b.profit >= 0 ? "is-up" : "is-down") + '">' + (b.profit >= 0 ? "+" : "") + Math.round(b.profit / Math.max(1, b.staked) * 100) + "% ROI</small></span></button>";
     }).join("") + "</div>";
     var tmax = Math.max.apply(null, M.trust.map(Math.abs).concat([0.01]));
-    var trust = '<div class="x-mk__card"><p class="x-label">What the market trusts</p>' + MKT_F.map(function (f, j) {
+    var trust = '<div class="x-mk__card"><p class="x-label">What the market trusts</p>' + M.F.map(function (f, j) {
       var v = M.trust[j]; return '<div class="x-mk__tr"><span>' + f + '</span><span class="x-mk__trb"><i class="' + (v < 0 ? "is-neg" : "") + '" style="width:' + Math.round(Math.abs(v) / tmax * 100) + '%"></i></span><b>' + v.toFixed(2) + "</b></div>";
-    }).join("") + '<p class="x-mb__note">Money-weighted average weight. Started near ' + MKT_PRIOR.join(" / ") + ".</p></div>";
+    }).join("") + '<p class="x-mb__note">Money-weighted learned weight for each stat, among bots that use it.</p></div>';
     var rec = M.hist.slice(-8).reverse();
     var recent = '<div class="x-mk__card"><p class="x-label">Recently settled</p>' + rec.map(function (h) {
       var fav = h.q >= 0.5 ? 1 : 0, ok = h.y === 0.5 ? null : fav === h.y;
-      return '<div class="x-mk__set"><span class="x-mk__ok ' + (ok === null ? "" : ok ? "is-up" : "is-down") + '">' + (ok === null ? "–" : ok ? "✓" : "✗") + '</span><span class="x-mk__lbn"><b>' + esc(liveLabel(h.x)) + " · " + esc(h.x.rs) + "–" + esc(h.x.bs) + "</b><small>market had " + (fav ? "red" : "blue") + " at " + Math.round(Math.max(h.q, 1 - h.q) * 100) + "%</small></span><span class=\"x-mk__lbm\"><b>" + money(h.pool) + "</b><small>pool</small></span></div>";
+      return '<div class="x-mk__set"><span class="x-mk__ok ' + (ok === null ? "" : ok ? "is-up" : "is-down") + '">' + (ok === null ? "–" : ok ? "✓" : "✗") + '</span><span class="x-mk__lbn"><b>' + esc(liveLabel(h.x)) + " · " + esc(h.x.rs) + "–" + esc(h.x.bs) + "</b><small>market had " + (fav ? "red" : "blue") + " at " + Math.round(Math.max(h.q, 1 - h.q) * 100) + "%</small></span><span class=\"x-mk__lbm\"><b>" + money(h.pool) + "</b><small>traded</small></span></div>";
     }).join("") + "</div>";
-    box.innerHTML = '<div class="x-mkL">' + (lvO && lvO === feat ? "" : hero) + (lvO ? '<div class="x-mk__card x-lv" id="mkLive"></div>' : "") + kpi + chOurs + chAcc + openL + '</div><div class="x-mkR">' + lb + chPass + chWealth + trust + recent + "</div>";
+    box.innerHTML = '<div class="x-mkL">' + (lvO ? '<div class="x-mk__card x-lv" id="mkLive"></div>' : "") + hero + kpi + test + chOurs + openL + humans + chAcc + chCal + '</div><div class="x-mkR">' + lb + spCard + chPass + chWealth + trust + recent + "</div>";
     var nl = box.querySelector(".x-mkL"), nr = box.querySelector(".x-mkR"); nl.scrollTop = sL; nr.scrollTop = sR;
     paintLive();
   }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-pick],[data-bot],#bClose"); if (!t) return;
+    if (t.id === "bClose") { $("botSheet").hidden = true; return; }
+    if (t.dataset.bot) { openBot(+t.dataset.bot); return; }
+    var M = mktVal; if (!M) return; var o = M.open.filter(function (o) { return mkKey(o.x) === t.dataset.mk; })[0]; if (o) savePick(o.x, t.dataset.pick);
+  });
   var aiFilter = "all";
   function aiTier(a) {
     if (!a) return ["New", "new"];
@@ -2857,6 +3111,7 @@
     sb.channel("scout").on("postgres_changes", { event: "*", schema: "public", table: "scout" }, function (p) {
       var r = p.new;
       if (!r || !r.team || !loaded) return;
+      if (isPickKey(r.team)) { ingestPick(r); if (document.body.dataset.view === "mkt") renderMarket(); return; }
       if (r.team.indexOf("t:") === 0) {
         var parts = r.team.split(":"), id = parts[1], team = parts.slice(2).join(":");
         if (owner && timers[id + ":" + team]) return;

@@ -71,15 +71,19 @@
     var cv = $("cv"), w = video.videoWidth, h = video.videoHeight; if (!w) return null;
     cv.width = w; cv.height = h; cv.getContext("2d").drawImage(video, 0, 0);
     var vr = videoRect(w, h);
-    var q = (await readRegion(cv, vr, "qual", "QUAL0123456789 ")).match(/QUAL\s*(\d+)/); if (!q) return null;
+    // quals read "QUAL 12"; elims (best effort) read e.g. "QF 2-1", "SF 1-1", "FINAL 1-1", "R16 4-1"
+    var lab = await readRegion(cv, vr, "qual", "QUALFINESMRT0123456789#- "), q = lab.match(/QUAL\s*(\d+)/), el = q ? null : lab.match(/\b(R\s?16|QF|SF|FINALS?|F)\s*#?\s*(\d+)(?:\s*-\s*(\d+))?/);
+    if (!q && !el) return null;
+    if (el) q = [null, null], q.el = el[1].replace(/\s/g, "").replace(/^FINALS?$/, "F") + " " + el[2] + "-" + (el[3] || "1");
     var t = async function (k) { var s = (await readRegion(cv, vr, k, TEAM)).replace(/ /g, ""); return /^\d{2,5}[A-Z]$/.test(s) ? s : ""; };
     var n = async function (k) { var s = (await readRegion(cv, vr, k, "0123456789")).replace(/ /g, ""); return /^\d{1,3}$/.test(s) ? +s : null; };
     var clk = (await readRegion(cv, vr, "clock", "0123456789:")).replace(/ /g, ""), ph = await readRegion(cv, vr, "phase", "ABCDEFGHIJKLMNOPQRSTUVWXYZ ");
-    return { q: "Q" + q[1], red: [await t("r1"), await t("r2")].filter(Boolean), blue: [await t("b1"), await t("b2")].filter(Boolean),
+    return { q: q.el ? "E:" + q.el : "Q" + q[1], red: [await t("r1"), await t("r2")].filter(Boolean), blue: [await t("b1"), await t("b2")].filter(Boolean),
              rs: await n("rs"), bs: await n("bs"), clock: /^\d:\d\d$/.test(clk) ? clk : "", phase: /AUTO/.test(ph) ? "auton" : (/DRIVER/.test(ph) ? "driver" : "") };
   }
   function secs(c) { var m = /^(\d):(\d\d)$/.exec(c || ""); return m ? +m[1] * 60 + +m[2] : null; }
   function update(s) {
+    if (s.q.indexOf("E:") === 0) { now = Object.assign({}, s, { at: new Date().toISOString() }); return; } // elims: live score only, VEX posts results
     var r = results[s.q] = results[s.q] || { red: [], blue: [], rs: null, bs: null, final: false };
     if (s.red.length === 2) r.red = s.red; if (s.blue.length === 2) r.blue = s.blue;
     if (s.phase === "driver" && s.rs != null && s.bs != null && !r.final) {
