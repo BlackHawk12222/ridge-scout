@@ -184,6 +184,7 @@
                 <button type="button" data-sort="num" aria-pressed="false">Number</button>
                 <button type="button" data-sort="rating" aria-pressed="false">Rating</button>
                 <button type="button" data-sort="rank" aria-pressed="false" hidden>Rank</button>
+                <button type="button" data-sort="ai" aria-pressed="false">AI analysis</button>
               </div>
               <span class="x-count" id="count"></span>
             </div>
@@ -532,6 +533,7 @@
     if (s === liveSig) return;
     liveSig = s;
     buildMatches();
+    computeAI();
     MATCHES.forEach(function (m) {
       m.red.concat(m.blue).forEach(function (t) {
         if (t === US || ORDER.indexOf(t) > -1) return;
@@ -540,7 +542,7 @@
         list.appendChild(buildCard(t));
       });
     });
-    ORDER.forEach(function (n) { if (cards[n]) paintSum(n); });
+    ORDER.forEach(function (n) { if (cards[n]) { paintSum(n); paintAI(n); } });
     renderStrip(); sortCards(); applyFilter();
   }
   function fetchLive() {
@@ -685,6 +687,61 @@
   }
   function grow(a) { a.style.height = "auto"; a.style.height = a.scrollHeight + 2 + "px"; }
 
+  // ---------- AI analysis: automatic read of every team from live scores ----------
+  var AI = {};
+  function computeAI() {
+    AI = {};
+    var L = curLive(); if (!L) return;
+    var played = L.matches.filter(function (x) { return x && x.started && +x.round === 2 && (x.red || []).length && (x.blue || []).length; });
+    var R = L.rankings || {}, teams = {}, idx = [];
+    played.forEach(function (x) { x.red.concat(x.blue).forEach(function (t) { if (!(t in teams)) { teams[t] = idx.length; idx.push(t); } }); });
+    var n = idx.length, A = [], b = [];
+    for (var i = 0; i < n; i++) { A.push(new Array(n).fill(0)); A[i][i] = 0.6; b.push(0); } // light ridge keeps early estimates sane
+    var stat = {};
+    idx.forEach(function (t) { stat[t] = { m: 0, w: 0, l: 0, tie: 0, pts: 0, opp: 0, scores: [] }; });
+    played.forEach(function (x) {
+      [[x.red, +x.rs || 0, +x.bs || 0], [x.blue, +x.bs || 0, +x.rs || 0]].forEach(function (side) {
+        var ids = side[0].map(function (t) { return teams[t]; });
+        ids.forEach(function (a) { ids.forEach(function (c) { A[a][c] += 1; }); b[a] += side[1]; });
+        side[0].forEach(function (t) { var s = stat[t]; s.m++; s.pts += side[1]; s.opp += side[2]; s.scores.push(side[1]); if (side[1] > side[2]) s.w++; else if (side[1] < side[2]) s.l++; else s.tie++; });
+      });
+    });
+    // Gaussian elimination for OPR (estimated points each team adds to its alliance)
+    var M = A.map(function (r, i) { return r.concat([b[i]]); });
+    for (var c = 0; c < n; c++) {
+      var piv = c; for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      var tmp = M[c]; M[c] = M[piv]; M[piv] = tmp;
+      if (Math.abs(M[c][c]) < 1e-9) continue;
+      for (var r2 = 0; r2 < n; r2++) { if (r2 === c) continue; var f = M[r2][c] / M[c][c]; if (!f) continue; for (var k = c; k <= n; k++) M[r2][k] -= f * M[c][k]; }
+    }
+    var opr = {}; idx.forEach(function (t, i) { opr[t] = Math.abs(M[i][i]) > 1e-9 ? M[i][n] / M[i][i] : 0; });
+    var order = idx.slice().sort(function (a, c) { return opr[c] - opr[a]; });
+    idx.forEach(function (t) {
+      var s = stat[t], avg = s.pts / s.m, rk = R[t] || null;
+      var hi = Math.max.apply(null, s.scores), lo = Math.min.apply(null, s.scores);
+      AI[t] = { opr: opr[t], oprRank: order.indexOf(t) + 1, of: order.length, m: s.m, w: s.w, l: s.l, t: s.tie, avg: avg, allowed: s.opp / s.m, hi: hi, lo: lo, rank: rk && rk.rank, wp: rk && rk.wp, ap: rk && rk.ap, sp: rk && rk.sp };
+    });
+  }
+  function aiText(num) {
+    var a = AI[num];
+    if (!a) return "No matches played yet. This fills in automatically after " + num + "'s first match.";
+    var tier = a.oprRank <= Math.ceil(a.of * 0.2) ? "Top-tier scorer" : a.oprRank <= Math.ceil(a.of * 0.5) ? "Solid scorer" : a.oprRank <= Math.ceil(a.of * 0.8) ? "Middle of the pack" : "Low scorer so far";
+    var steady = a.m >= 3 ? (a.hi - a.lo <= Math.max(6, a.avg * 0.35) ? "Consistent match to match." : "Swingy: scores ranged " + a.lo + " to " + a.hi + ".") : "";
+    var pick = a.oprRank <= Math.ceil(a.of * 0.25) ? "Worth a hard look as an alliance pick." : a.oprRank <= Math.ceil(a.of * 0.5) ? "Possible second pick." : "";
+    var parts = [
+      tier + ": about " + Math.max(0, Math.round(a.opr)) + " pts per match on its own (#" + a.oprRank + " of " + a.of + " by estimate).",
+      a.w + "–" + a.l + "–" + a.t + " in " + a.m + " match" + (a.m > 1 ? "es" : "") + ", alliance avg " + Math.round(a.avg) + ", allowing " + Math.round(a.allowed) + "." + (a.rank ? " Ranked #" + a.rank + "." : ""),
+      steady, pick
+    ];
+    if (a.m < 3) parts.push("Early read: only " + a.m + " match" + (a.m > 1 ? "es" : "") + " so far.");
+    return parts.filter(Boolean).join(" ");
+  }
+  function paintAI(num) {
+    var c = cards[num]; if (!c || !c.ai) return;
+    var t = T(num), mine = t.text.trim() || t.notes.length;
+    c.ai.hidden = !!mine || !isFrosty(ev());
+    c.aiP.textContent = aiText(num);
+  }
   function buildCard(num) {
     var t = T(num);
     var el = document.createElement("article");
@@ -825,6 +882,13 @@
     qgrp.appendChild(ul);
     agent.after(qgrp);
 
+    var aiGrp = document.createElement("div");
+    aiGrp.className = "x-group";
+    aiGrp.innerHTML = '<p class="x-label" style="margin:0">AI analysis · automatic until you add notes</p>';
+    var aiP = document.createElement("p"); aiP.className = "x-msg"; aiP.style.margin = "0";
+    aiGrp.appendChild(aiP);
+    body.appendChild(aiGrp);
+
     var fgrp = document.createElement("div");
     fgrp.className = "x-group";
     fgrp.innerHTML = '<p class="x-label" style="margin:0">Notes</p>';
@@ -843,8 +907,8 @@
     sum.addEventListener("click", function () { setOpen(num, body.hidden); });
     el.appendChild(sum);
     el.appendChild(body);
-    cards[num] = { el: el, sum: sum, body: body, area: area, qin: qin, agent: agent };
-    paintSum(num);
+    cards[num] = { el: el, sum: sum, body: body, area: area, qin: qin, agent: agent, ai: aiGrp, aiP: aiP };
+    paintSum(num); paintAI(num);
     return el;
   }
 
@@ -866,7 +930,7 @@
     if (open) grow(c.area);
   }
   function changed(num) {
-    paintSum(num);
+    paintSum(num); paintAI(num);
     refreshDots();
     queueSave(num);
     if (query) applyFilter();
@@ -911,8 +975,9 @@
   function sortCards() {
     var arr = ORDER.slice();
     arr.sort(function (a, b) {
-      if (sortMode === "rank" && isFrosty(ev())) return ((agentTeam(a) || {}).rank || Infinity) - ((agentTeam(b) || {}).rank || Infinity) || cmpNum(a,b);
+      if (sortMode === "rank" && isFrosty(ev())) { var LR = (curLive() || {}).rankings || {}; var ra = (agentTeam(a) || {}).rank || (LR[a] || {}).rank || Infinity, rb = (agentTeam(b) || {}).rank || (LR[b] || {}).rank || Infinity; return ra - rb || cmpNum(a,b); }
       if (sortMode === "num") return cmpNum(a, b);
+      if (sortMode === "ai") return ((AI[b] || {}).opr || -1e9) - ((AI[a] || {}).opr || -1e9) || cmpNum(a, b);
       if (sortMode === "rating") return (T(b).rating - T(a).rating) || (T(b).pick - T(a).pick) || cmpNum(a, b);
       return nextKey(a) - nextKey(b) || ORDER.indexOf(a) - ORDER.indexOf(b);
     });
@@ -967,6 +1032,7 @@
   }
   function renderAll() {
     setupEvent();
+    computeAI();
     renderEvSel();
     list.innerHTML = "";
     cards = {};
