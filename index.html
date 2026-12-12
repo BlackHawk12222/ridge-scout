@@ -849,9 +849,18 @@
 
   // ---------- matches strip ----------
   var strip = $("strip");
+  // VEX standings can be fresher than the live match list (rate limits): trust whichever says we've played more
+  function ourPlayed() { try { return isFrosty(ev()) ? teamRec(US).played : 0; } catch (e) { return 0; } }
+  function curIdx(all) {
+    var cur = -1; all.forEach(function (x, i) { if (x.started) cur = i; });
+    var p = ourPlayed();
+    if (p && MATCHES[p - 1]) { var k = all.findIndex(function (x) { return x.q === MATCHES[p - 1].q; }); if (k > cur) cur = k; }
+    return cur;
+  }
   function nextMatchIndex() {
     if (curLive()) {
-      for (var j = 0; j < MATCHES.length; j++) if (MATCHES[j].live && !MATCHES[j].live.started) return j;
+      var done = ourPlayed();
+      for (var j = done; j < MATCHES.length; j++) if (MATCHES[j].live && !MATCHES[j].live.started) return j;
       return -1;
     }
     var d = evDate(ev()), now = new Date();
@@ -924,8 +933,7 @@
   // the event runs late: push each scheduled time by how far behind the match on the field is
   function etaDate(m) {
     var d = matchDate(m); if (!d) return null;
-    var all = allMatchesNow(), cur = -1;
-    all.forEach(function (x, i) { if (x.started) cur = i; });
+    var all = allMatchesNow(), cur = curIdx(all);
     if (cur < 0) return d;
     var c = all[cur], cm = (ev().matches || []).find(function (x) { return x[0] === c.q; });
     var cd = matchDate(cm ? { time: cm[1] } : c);
@@ -968,8 +976,8 @@
     return { w: w, l: l, t: t, pts: pts, hi: hi, n: n, against: against };
   }
   function matchesAway(q) {
-    var all = allMatchesNow(), cur = -1, now = Date.now(), ours = -1;
-    all.forEach(function (x, i) { if (x.started) cur = i; if (ours < 0 && x.q === q) ours = i; });
+    var all = allMatchesNow(), cur = curIdx(all), now = Date.now(), ours = -1;
+    all.forEach(function (x, i) { if (ours < 0 && x.q === q) ours = i; });
     if (cur < 0) all.forEach(function (x, i) { var d = matchDate(x); if (d && d.getTime() <= now) cur = i; });
     return ours > -1 ? Math.max(ours - Math.max(cur, 0), 0) : null;
   }
