@@ -714,7 +714,7 @@
     }
   ],
   "standingsUrl": "https://robotstatistics.com/event/ranking/65056",
-  "updatedAt": "2026-12-12T22:29:50.207Z",
+  "updatedAt": "2026-12-12T22:59:57.911Z",
   "playoffs": {
     "source": "https://robotstatistics.com/event/matches/65056",
     "complete": false,
@@ -822,6 +822,45 @@
         ],
         "redScore": 14,
         "blueScore": 87
+      },
+      {
+        "match": "QF #1-1",
+        "red": [
+          "96671H",
+          "30029B"
+        ],
+        "blue": [
+          "9050A",
+          "9050E"
+        ],
+        "redScore": 85,
+        "blueScore": 73
+      },
+      {
+        "match": "QF #2-1",
+        "red": [
+          "1532D",
+          "9821C"
+        ],
+        "blue": [
+          "56721A",
+          "56721K"
+        ],
+        "redScore": 105,
+        "blueScore": 35
+      },
+      {
+        "match": "QF #3-1",
+        "red": [
+          "30029C",
+          "96671V"
+        ],
+        "blue": [
+          "9050C",
+          "96671S"
+        ],
+        "redScore": 112,
+        "blueScore": 42
       }
     ]
   }
