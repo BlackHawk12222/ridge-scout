@@ -195,6 +195,44 @@
         .x-evrow select.x-input{min-height:44px}
       }
       @media (max-width:420px){.x-hero__side{grid-template-columns:1fr;padding:8px;gap:6px}.x-sq{aspect-ratio:auto;min-height:52px}.x-hero__cd{font-size:24px}.x-hero__mid{min-width:84px;padding:8px 4px}}
+      /* Next match = one-screen home on phones (no scrolling) */
+      @media (max-width: 640px){
+        body[data-view="next"]{overflow:hidden;overscroll-behavior:none}
+        body[data-view="next"] .page{height:100dvh;overflow:hidden;padding-top:calc(env(safe-area-inset-top,0px) + 8px) !important;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px)) !important;display:flex;flex-direction:column}
+        body[data-view="next"] .main{flex:1;min-height:0;display:flex;flex-direction:column;gap:0}
+        body[data-view="next"] #matchSec{flex:1;min-height:0;display:flex;flex-direction:column}
+        body[data-view="next"] .x-top{margin-bottom:6px}
+        body[data-view="next"] #evSub{display:none}
+        body[data-view="next"] .x-top h1{font-size:1.1rem;margin:0}
+        body[data-view="next"] #evLive{font-size:.75rem;margin:2px 0 0}
+        body[data-view="next"] .x-evrow{margin-bottom:8px}
+        body[data-view="next"] .x-evrow select.x-input{min-height:38px;padding-block:6px;font-size:15px}
+        body[data-view="next"] #matchSec .x-label{margin:0 0 4px;font-size:.7rem}
+        body[data-view="next"] .x-hero{margin-bottom:8px;border-width:1.5px}
+        body[data-view="next"] .x-hero__side{padding:6px;gap:5px}
+        body[data-view="next"] .x-sq{min-height:44px;aspect-ratio:auto}
+        body[data-view="next"] .x-hero__cd{font-size:26px}
+        body[data-view="next"] .x-hero__mid{padding:6px 4px;gap:2px}
+        body[data-view="next"] .x-dash{grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}
+        body[data-view="next"] .x-tile{min-height:0;padding:7px 6px;border-radius:12px;gap:1px;align-items:center;text-align:center}
+        body[data-view="next"] .x-tile span{font-size:.56rem;letter-spacing:.02em;line-height:1.15}
+        body[data-view="next"] .x-tile b{font-size:1.1rem}
+        body[data-view="next"] .x-tile small{display:none}
+        body[data-view="next"] .x-onfield{flex:1;min-height:0;overflow:hidden;margin:0;gap:6px;align-content:start}
+        body[data-view="next"] .x-of{padding:6px 8px;gap:4px 6px;border-radius:12px}
+        body[data-view="next"] .x-of__t{min-height:34px;min-width:0;font-size:14px;padding:2px 6px}
+        body[data-view="next"] .x-of__q{font-size:.85rem}
+        body[data-view="next"] #m-h,body[data-view="next"] #strip{display:none}
+        body[data-view="next"][data-ours="1"] .x-lbl-of,body[data-view="next"][data-ours="1"] #onField{display:none}
+        body[data-view="next"][data-ours="1"] #m-h{display:block}
+        body[data-view="next"][data-ours="1"] #strip{display:flex;flex:1;min-height:0}
+        body[data-view="next"] .x-tile.is-on{outline:2px solid var(--fill-primary);outline-offset:-2px}
+      }
+      @media (max-width: 640px) and (max-height: 700px){
+        body[data-view="next"] .x-lbl-next,body[data-view="next"] .x-hero__field{display:none}
+        body[data-view="next"] .x-sq{min-height:38px}
+        body[data-view="next"] .x-sq small{display:none}
+      }
       .x-aiboard{display:grid;gap:10px}
       .x-airow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px;border-radius:16px;background:var(--fill-tertiary);border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
       .x-airow__rk{font-size:13px;font-weight:600;color:var(--text-secondary);min-width:28px}
@@ -245,10 +283,10 @@
         </div>
 
         <section aria-labelledby="m-h" id="matchSec">
-          <p class="x-label">Our next match</p>
+          <p class="x-label x-lbl-next">Our next match</p>
           <div class="x-hero" id="hero"></div>
           <div class="x-dash" id="dash"></div>
-          <p class="x-label">On the field now</p>
+          <p class="x-label x-lbl-of">On the field now</p>
           <div class="x-onfield" id="onField"></div>
           <p class="x-label" id="m-h">Our matches</p>
           <div class="x-strip" id="strip"></div>
@@ -876,7 +914,12 @@
     tile("Next match scouted", (others.length - todo.length) + " of " + others.length, todo.length ? "Tap to scout " + todo[0] : "All set", todo.length ? function () { jumpTo(todo[0], true); } : null, false);
     // our matches left
     var left = MATCHES.filter(function (x, i) { return i >= nextMatchIndex(); }).length;
-    tile("Our matches left", String(left), MATCHES.length + " total");
+    var oursOn = document.body.dataset.ours === "1";
+    tile("Our matches left", String(left), oursOn ? "Tap for on field" : "Tap to see them", function () {
+      document.body.dataset.ours = document.body.dataset.ours === "1" ? "0" : "1"; renderDash(m);
+      if (document.body.dataset.ours === "1") renderStrip();
+    });
+    if (oursOn) box.lastChild.classList.add("is-on");
   }
   function allMatchesNow() {
     var L = curLive(), e = ev();
