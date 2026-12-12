@@ -285,6 +285,8 @@
   var LIVE = {};     // eventId -> live VEX results row data ("live:<eventId>")
   var liveSig = "";
 
+  // Frosty Gears roster (42 teams): https://mechmatch.app/event/RE-V5RC-26-5056
+  var FROSTY_ROSTER = ["1532B","1532C","1532D","1532N","4149C","5300A","5300B","5300D","5300E","5300F","7458F","9050A","9050B","9050C","9050E","9821A","9821B","9821C","9821D","9821E","9821F","9821G","20973A","20973B","23811W","30029B","30029C","56721A","56721K","56721Z","57437A","58072G","58072J","76151A","76151H","76151M","96671A","96671C","96671H","96671S","96671T","96671V"];
   var FROSTY_ID = "frosty-gears-2026", FROSTY_CODE = "RE-V5RC-26-5056";
   var FEED_PATH = "standings/2026-12-12-frosty-gears.json", feed = null, feedSig = "", feedBusy = false, feedPending = false;
   function isFrosty(e) {
@@ -302,7 +304,7 @@
     }
     if (!events[FROSTY_ID]) events[FROSTY_ID] = {
       id:FROSTY_ID, eventCode:FROSTY_CODE, name:"Frosty Gears · Dec 12, 2026", us:"56721K",
-      date:"2026-12-12", sub:"Grand Forks Frosty Gears · VEX V5", teams:[], matches:[]
+      date:"2026-12-12", sub:"Grand Forks Frosty Gears · VEX V5", vex:65056, vexDiv:1, teams:FROSTY_ROSTER.slice(), matches:[]
     };
     return FROSTY_ID;
   }
@@ -463,6 +465,7 @@
     (e.teams || []).forEach(function (t) { if (t !== US && o.indexOf(t) < 0) o.push(t); });
     Object.keys(teamsOf(e.id)).forEach(function (t) { if (t !== US && o.indexOf(t) < 0) o.push(t); });
     if (isFrosty(e)) {
+      FROSTY_ROSTER.forEach(function (t) { if (t !== US && o.indexOf(t) < 0) o.push(t); });
       if (o.indexOf(US) < 0) o.unshift(US);
       if (feed) Object.keys(feed.byTeam).forEach(function(t){ if (o.indexOf(t) < 0) o.push(t); });
     }
