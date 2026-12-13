@@ -756,10 +756,10 @@
     }
   ],
   "standingsUrl": "https://robotstatistics.com/event/ranking/65056",
-  "updatedAt": "2026-12-12T23:30:53.946Z",
+  "updatedAt": "2026-12-13T00:00:16.587Z",
   "playoffs": {
     "source": "https://robotstatistics.com/event/matches/65056",
-    "complete": false,
+    "complete": true,
     "matches": [
       {
         "match": "R16 #1-1",
@@ -956,6 +956,11 @@
         "redScore": 73,
         "blueScore": 92
       }
-    ]
+    ],
+    "champions": [
+      "30029C",
+      "96671V"
+    ],
+    "championsSource": "https://roboworld.ai/events/RE-V5RC-26-5056"
   }
 }
